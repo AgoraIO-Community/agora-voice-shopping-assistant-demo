@@ -18,6 +18,8 @@ import { shoppingToolOrigin, signShoppingTicket } from '@/lib/shopping-tool-deli
 
 // agentUid identifies the AI in the RTC channel and shares its default with the client.
 const agentUid = String(DEFAULT_AGENT_UID);
+// The LLM counts individual messages. Fifty user/assistant exchanges use 100.
+const LLM_HISTORY_MESSAGES = 100;
 
 function requireEnv(name: string): string {
   const value = process.env[name];
@@ -74,7 +76,6 @@ export async function POST(request: NextRequest) {
       instructions: getScenarioPrompt(scenario.id, Boolean(delivery)),
       greeting: scenario.greeting,
       failureMessage: 'Please wait a moment.',
-      maxHistory: 50,
       fillerWords: {
         enable: true,
         trigger: {
@@ -144,7 +145,7 @@ export async function POST(request: NextRequest) {
           model: RUNTIME_PROFILE.reasoning.model,
           greetingMessage: scenario.greeting,
           failureMessage: 'Please wait a moment.',
-          maxHistory: 15,
+          maxHistory: LLM_HISTORY_MESSAGES,
           tools: getScenarioTools(delivery),
           params: {
             max_tokens: 1024,
@@ -159,7 +160,7 @@ export async function POST(request: NextRequest) {
         //   model: 'gpt-4o-mini',
         //   greetingMessage: scenario.greeting,
         //   failureMessage: 'Please wait a moment.',
-        //   maxHistory: 15,
+        //   maxHistory: LLM_HISTORY_MESSAGES,
         //   maxTokens: 1024,
         //   temperature: 0.7,
         //   topP: 0.95,

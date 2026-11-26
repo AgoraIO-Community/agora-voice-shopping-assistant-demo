@@ -18,7 +18,7 @@ type Props = {
   agentUID: string;
   state?: VoiceState;
   hidden?: boolean;
-  shoppingEvent?: ShoppingEvent;
+  shoppingEvents?: ShoppingEvent[];
 };
 
 export function QuickstartTranscriptPanel({
@@ -27,7 +27,7 @@ export function QuickstartTranscriptPanel({
   agentUID,
   state = 'ready',
   hidden,
-  shoppingEvent,
+  shoppingEvents,
 }: Props) {
   const transcript = currentInProgressMessage ? [...messageList, currentInProgressMessage] : messageList;
   const messages: PanelMessage[] = transcript.map((message) => ({
@@ -46,7 +46,7 @@ export function QuickstartTranscriptPanel({
       hidden={hidden}
       className="demo-conversation"
       messages={messages}
-      agentRun={shoppingTranscriptContent(messages, shoppingEvent)}
+      agentRuns={shoppingTranscriptContent(messages, shoppingEvents)}
     />
   );
 }

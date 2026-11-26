@@ -26,7 +26,7 @@ import {
 } from './QuickstartPreCallCard';
 import { ConversationWorkspace } from './ConversationWorkspace';
 import { ScenarioFaq } from './ScenarioFaq';
-import { isShoppingEvent, SHOPPING_PUBLISHER, updateShoppingEvent, type ShoppingEvent } from '@/lib/shopping-results';
+import { isShoppingEvent, SHOPPING_PUBLISHER, updateShoppingEvents, type ShoppingEvent } from '@/lib/shopping-results';
 import { shoppingTranscriptContent } from './ShoppingResult';
 
 // Dynamically import the ConversationComponent with ssr disabled
@@ -101,7 +101,7 @@ export default function LandingPage() {
   const [error, setError] = useState<string | null>(null);
   const [agoraData, setAgoraData] = useState<AgoraTokenData | null>(null);
   const [rtmClient, setRtmClient] = useState<RTMClient | null>(null);
-  const [shoppingEvent, setShoppingEvent] = useState<ShoppingEvent | null>(null);
+  const [shoppingEvents, setShoppingEvents] = useState<ShoppingEvent[]>([]);
   const shoppingChannel = agoraData?.channel;
   useEffect(() => {
     if (!rtmClient || !shoppingChannel || !showConversation) return;
@@ -111,7 +111,7 @@ export default function LandingPage() {
       try {
         const value: unknown = JSON.parse(typeof message.message === 'string'
           ? message.message : new TextDecoder().decode(message.message));
-        if (isShoppingEvent(value)) setShoppingEvent(previous => updateShoppingEvent(previous, value));
+        if (isShoppingEvent(value)) setShoppingEvents(previous => updateShoppingEvents(previous, value));
       } catch {
         // Ignore messages that are not JSON.
       }
@@ -137,7 +137,7 @@ export default function LandingPage() {
       startedAt: Date.now(),
     });
     setOutcome('');
-    setShoppingEvent(null);
+    setShoppingEvents([]);
     setEnded(false);
     setEndedByTimeout(false);
     setSessionTimeRemaining(SESSION_LIMIT_MS / 1000);
@@ -384,7 +384,7 @@ export default function LandingPage() {
               id="last-session-transcript"
               name={scenario.name}
               messages={inspection.messages}
-              agentRun={shoppingTranscriptContent(inspection.messages, shoppingEvent ?? undefined)}
+              agentRuns={shoppingTranscriptContent(inspection.messages, shoppingEvents)}
               pending={false}
               voiceState="ended"
               className="demo-conversation"
@@ -422,7 +422,7 @@ export default function LandingPage() {
                 <ConversationComponent
                   agoraData={agoraData}
                   rtmClient={rtmClient}
-                  shoppingEvent={shoppingEvent ?? undefined}
+                  shoppingEvents={shoppingEvents}
                   onTokenWillExpire={handleTokenWillExpire}
                   onEndConversation={handleEndConversation}
                   onBuild={openBuild}

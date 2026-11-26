@@ -57,14 +57,16 @@ function ShoppingResultContent({ result }: { result: ShoppingResult }) {
   );
 }
 
-export function shoppingTranscriptContent(messages: TranscriptMessage[], event?: ShoppingEvent) {
-  if (!event) return undefined;
-  const lookupAt = event.type === 'shopping.search' ? event.search.startedAt : event.lookupAt;
-  const reply = messages.find(message => message.role === 'agent' && (message.createdAt ?? 0) >= lookupAt);
-  return {
-    afterMessageId: reply?.id ?? 'shopping-result',
-    content: event.type === 'shopping.result'
-      ? <ShoppingResultContent result={event} />
-      : <p className="demo-note" role="status">{event.type === 'shopping.search' ? 'Searching Shopify…' : event.message}</p>,
-  };
+export function shoppingTranscriptContent(messages: TranscriptMessage[], events: ShoppingEvent[] = []) {
+  return events.map(event => {
+    const lookupAt = event.type === 'shopping.search' ? event.search.startedAt : event.lookupAt;
+    const reply = messages.find(message => message.role === 'agent' && (message.createdAt ?? 0) >= lookupAt);
+    return {
+      id: `shopping-${event.search.id}-${lookupAt}`,
+      afterMessageId: reply?.id,
+      content: event.type === 'shopping.result'
+        ? <ShoppingResultContent result={event} />
+        : <p className="demo-note" role="status">{event.type === 'shopping.search' ? 'Searching Shopify…' : event.message}</p>,
+    };
+  });
 }

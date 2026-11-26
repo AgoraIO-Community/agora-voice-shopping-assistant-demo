@@ -33,7 +33,7 @@ export interface AgoraRenewalTokens {
 }
 
 export interface ConversationComponentProps {
-  shoppingEvent?: ShoppingEvent;
+  shoppingEvents?: ShoppingEvent[];
   agoraData: AgoraTokenData;
   rtmClient: RTMClient;
   onTokenWillExpire: (uid: string) => Promise<AgoraRenewalTokens>;

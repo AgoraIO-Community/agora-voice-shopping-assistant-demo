@@ -1,6 +1,6 @@
 {
   "name": "agora-voice-shopping-assistant-demo",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "description": "Find and compare products with Shopify Catalog and Agora voice AI.",
   "private": true,
   "engines": {

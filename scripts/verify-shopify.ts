@@ -6,7 +6,7 @@ import { NextRequest } from 'next/server';
 import { GET as search } from '../app/api/catalog/search/route';
 import { POST as voiceCatalog } from '../app/api/catalog/voice/route';
 import { signShoppingTicket } from '../lib/shopping-tool-delivery';
-import { isShoppingEvent, updateShoppingEvent, type ShoppingEvent } from '../lib/shopping-results';
+import { isShoppingEvent, updateShoppingEvents, type ShoppingEvent } from '../lib/shopping-results';
 import { GET as getProduct } from '../app/api/catalog/product/route';
 import { getScenarioTools } from '../lib/agent-tools';
 import { budgetInMinorUnits } from '../lib/shopify-market';
@@ -272,9 +272,20 @@ async function verifyTranscriptOffers() {
     const compared = published[2] as Extract<ShoppingEvent, { type: 'shopping.result' }>;
     assert.equal(compared.offers[1]?.productUrl, 'https://example.com/microphone');
     assert.deepEqual(result.offers.map((offer: { variantId: string }) => offer.variantId), compared.offers.map(offer => offer.id));
-    assert.equal(updateShoppingEvent(compared, published[0]), compared, 'A delayed start cannot clear its own result.');
-    const newSearch = { type: 'shopping.search', search: { id: 'next', startedAt: published[0].search.startedAt + 1 } } as const;
-    assert.equal(updateShoppingEvent(newSearch, compared), newSearch, 'Old results cannot replace a newer search.');
+    const firstResult = published[1];
+    const sameSearchResults = updateShoppingEvents([firstResult], compared);
+    assert.deepEqual(sameSearchResults, [firstResult, compared], 'A follow-up comparison keeps the first card.');
+    assert.equal(updateShoppingEvents(sameSearchResults, published[0]), sameSearchResults, 'A delayed start cannot clear its own result.');
+    assert.equal(updateShoppingEvents(sameSearchResults, compared), sameSearchResults, 'A repeated result is ignored.');
+
+    const newSearch = { type: 'shopping.search', search: { id: 'next', startedAt: compared.lookupAt + 1 } } as const;
+    const duringSearch = updateShoppingEvents(sameSearchResults, newSearch);
+    assert.deepEqual(duringSearch, [firstResult, compared, newSearch]);
+    assert.equal(updateShoppingEvents(duringSearch, compared), duringSearch, 'Old results cannot replace a newer search.');
+    const newResult = { ...compared, offers: [compared.offers[0]] as [typeof compared.offers[0]], search: newSearch.search, lookupAt: newSearch.search.startedAt };
+    assert.deepEqual(updateShoppingEvents(duringSearch, newResult), [firstResult, compared, newResult]);
+    const notice = { type: 'shopping.notice', search: newSearch.search, lookupAt: newResult.lookupAt, message: 'No matches.' } as const;
+    assert.deepEqual(updateShoppingEvents(duringSearch, notice), [firstResult, compared, notice]);
 
     fakeProduct.variants[1].price.currency = 'GBP';
     assert.match((await detail(selected)).error, /confirmed available price/);

@@ -37,22 +37,23 @@ export interface ConversationPanelProps {
   voiceState?: VoiceState;
   hidden?: boolean;
   className?: string;
-  agentRun?: {
-    afterMessageId: string;
+  agentRuns?: {
+    id: string;
+    afterMessageId?: string;
     content: ReactNode;
-  };
+  }[];
 }
 function TranscriptScrollRestoration({
   hidden,
   messages,
-  agentRun,
+  agentRuns,
   following,
   viewport,
   position,
 }: {
   hidden?: boolean;
   messages: TranscriptMessage[];
-  agentRun?: ConversationPanelProps['agentRun'];
+  agentRuns?: ConversationPanelProps['agentRuns'];
   following: RefObject<boolean>;
   viewport: RefObject<HTMLDivElement | null>;
   position: RefObject<number>;
@@ -63,7 +64,7 @@ function TranscriptScrollRestoration({
     if (hidden) return;
     if (following.current) scrollToEnd({ behavior: 'auto' });
     else viewport.current?.scrollTo({ top: position.current, behavior: 'auto' });
-  }, [hidden, messages, agentRun, following, viewport, position, scrollToEnd]);
+  }, [hidden, messages, agentRuns, following, viewport, position, scrollToEnd]);
 
   return null;
 }
@@ -76,7 +77,7 @@ export function ConversationPanel({
   voiceState = 'ready',
   hidden,
   className,
-  agentRun,
+  agentRuns,
 }: ConversationPanelProps) {
   // Layout changes may move scrollTop; only user input should pause following.
   const following = useRef(true);
@@ -84,9 +85,12 @@ export function ConversationPanel({
   const viewport = useRef<HTMLDivElement>(null);
   const position = useRef(0);
   const [autoScroll, setAutoScroll] = useState(true);
-  const agentRunAnchorFound = agentRun
-    ? messages.some((message) => message.id === agentRun.afterMessageId)
-    : false;
+  const runsByMessage = new Map<string | undefined, NonNullable<ConversationPanelProps['agentRuns']>>();
+  for (const run of agentRuns ?? []) {
+    const runs = runsByMessage.get(run.afterMessageId) ?? [];
+    runs.push(run);
+    runsByMessage.set(run.afterMessageId, runs);
+  }
   return (
     <section
       id={id}
@@ -98,7 +102,7 @@ export function ConversationPanel({
     >
       <div className="ag-transcript">
         <MessageScrollerProvider autoScroll={!hidden && autoScroll} defaultScrollPosition="start">
-          <TranscriptScrollRestoration hidden={hidden} messages={messages} agentRun={agentRun} following={following} viewport={viewport} position={position} />
+          <TranscriptScrollRestoration hidden={hidden} messages={messages} agentRuns={agentRuns} following={following} viewport={viewport} position={position} />
           <MessageScroller>
             <MessageScrollerViewport
               ref={viewport}
@@ -172,20 +176,18 @@ export function ConversationPanel({
                         </MessageContent>
                       </Message>
                     </MessageScrollerItem>
-                    {agentRun?.afterMessageId === message.id ? (
-                      <MessageScrollerItem
-                        messageId={`${message.id}-agent-run`}
-                      >
-                        {agentRun.content}
+                    {runsByMessage.get(message.id)?.map(run => (
+                      <MessageScrollerItem key={run.id} messageId={run.id}>
+                        {run.content}
                       </MessageScrollerItem>
-                    ) : null}
+                    ))}
                   </Fragment>
                 ))}
-                {agentRun && !agentRunAnchorFound ? (
-                  <MessageScrollerItem messageId="unanchored-agent-run">
-                    {agentRun.content}
+                {runsByMessage.get(undefined)?.map(run => (
+                  <MessageScrollerItem key={run.id} messageId={run.id}>
+                    {run.content}
                   </MessageScrollerItem>
-                ) : null}
+                ))}
               </MessageScrollerContent>
             </MessageScrollerViewport>
             <MessageScrollerButton behavior="auto" onClick={() => {

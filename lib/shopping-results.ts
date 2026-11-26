@@ -54,11 +54,17 @@ export function isShoppingEvent(value: unknown): value is ShoppingEvent {
       Array.isArray(offer.options) && offer.options.every(option => option && typeof option.name === 'string' && typeof option.label === 'string'));
 }
 
-export function updateShoppingEvent(previous: ShoppingEvent | null, next: ShoppingEvent): ShoppingEvent {
-  if (!previous) return next;
-  const bySearch = next.search.startedAt - previous.search.startedAt || next.search.id.localeCompare(previous.search.id);
-  if (bySearch < 0) return previous;
-  if (bySearch > 0) return next;
-  if (next.type === 'shopping.search') return previous;
-  return previous.type !== 'shopping.search' && next.lookupAt <= previous.lookupAt ? previous : next;
+export function updateShoppingEvents(events: ShoppingEvent[], next: ShoppingEvent): ShoppingEvent[] {
+  const latest = events.at(-1);
+  if (!latest) return [next];
+
+  const bySearch = next.search.startedAt - latest.search.startedAt || next.search.id.localeCompare(latest.search.id);
+  if (bySearch < 0) return events;
+  if (bySearch === 0 && (next.type === 'shopping.search' ||
+      (latest.type !== 'shopping.search' && next.lookupAt <= latest.lookupAt))) {
+    return events;
+  }
+
+  // Keep completed results in the transcript. Only the current status is temporary.
+  return latest.type === 'shopping.result' ? [...events, next] : [...events.slice(0, -1), next];
 }
