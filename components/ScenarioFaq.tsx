@@ -19,11 +19,11 @@ const questions = [
   },
   {
     question: 'What should I say?',
-    answer: 'Describe what you want, your delivery country, and your budget with its currency. For example: “Find trail running shoes for delivery to the UK under 150 British pounds.” A budget is optional. You can change your requirements during the conversation.',
+    answer: 'Describe what you want. Delivery defaults to the United States. Tell the assistant if you want a different destination or have a budget. For example: “Find trail running shoes for delivery to the UK under 150 British pounds.” A budget is optional. You can change your requirements during the conversation.',
   },
   {
     question: 'Which products and markets does this demo cover?',
-    answer: 'You can ask about different product categories from Shopify merchants. Tell the assistant your delivery country and preferred currency. Results depend on Catalog coverage and merchant offers; a market or currency is not guaranteed. Prices are quoted in their returned currency, without currency conversion.',
+    answer: 'You can ask about different product categories from Shopify merchants. You can change the delivery country or ask for a specific currency at any time. Prices use the actual currency returned by Shopify. A budget without a specified currency uses the delivery country’s usual currency.',
   },
   {
     question: 'Why does the assistant sometimes pause?',

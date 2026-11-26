@@ -2,15 +2,15 @@
 
 ## Voice
 
-The browser uses Agora RTC for audio and RTM for transcript and Agent events. The managed Agent connects directly to Shopify Global Catalog MCP with only search and product-detail HTTP adapters. Next.js signs Agora credentials and starts/stops the Agent. No public callback tunnel, database, result store or application-managed cart is needed.
+The browser uses Agora RTC for audio and RTM for transcript and Agent events. The managed Agent exposes read-only HTTP tools for Shopify Global Catalog. When inline offers are configured, all configured tools call the authenticated Next.js route at `/api/catalog/voice`. Otherwise they call Shopify directly for voice-only shopping. Next.js signs Agora credentials and starts/stops the Agent. Inline offers use a publicly reachable HTTPS deployment and the existing RTM session. Results stay in browser memory for the conversation.
 
-The original token, invite, RTM setup, guarded RTC mount, renewal and stop paths retain their ownership. Agent startup requires requester_id and channel_name only. lib/agent-tools.ts configures the HTTP-to-MCP endpoint and only SearchShopifyProducts and GetShopifyProduct; the optional bearer token never reaches the browser.
+The original token, invite, RTM setup, guarded RTC mount, renewal and stop paths retain their ownership. Agent startup requires requester_id and channel_name only. lib/agent-tools.ts configures SearchShopifyProducts and GetShopifyProduct. The inline path also exposes SearchShopifyMarket for explicit filters, and the optional bearer token never reaches the browser.
 
 ## Scenario page
 
 The page keeps the shared ScenarioIdentity, QuickstartPreCallCard, ConversationWorkspace, voice controls, transcript, Inspector and Build guide. The header's FAQ trigger and components/ScenarioFaq.tsx share an existing Radix Dialog root in LandingPage. FAQ opens a right-side drawer using the same edge-panel layout as Inspector, with native disclosure items in a scrollable body. Dialog handles focus trapping, Escape, backdrop dismissal and returning focus to the trigger. It is closed by default; there is no FAQ section below the workspace or link beside the start action. Reading or expanding the FAQ starts neither a microphone session nor a Catalog request.
 
-There is no page-owned product browser or product-selection handoff. Voice instructions identify products and merchants by name and do not direct the caller to nonexistent page controls. Purchases happen independently on merchant websites.
+The transcript displays a single offer card or a two-offer comparison after the corresponding reply. The search tool verifies and publishes one or two available offers in the confirmed market through Agora Signaling. The detail tool can check and display a different offer or pair in a follow-up. The Agent receives formatted prices and offer facts. The page receives the verified merchant links and shows a status when a search has no matches or fails. The newest search replaces the current offer, including when a previous result arrives late. Product buttons open the Shopify-provided merchant product URLs. Final prices and purchases are handled by the merchant.
 
 ## Waiting feedback
 
@@ -36,13 +36,13 @@ pnpm run verify includes actual HTTP client requests to a synthetic local upstre
 
 ## MCP reply compatibility
 
-Shopify can return a JSON-RPC result containing structuredContent without a content array. A real test Agent reached Shopify and received HTTP 200, but Agora's native MCP client's CallToolResult validator rejected that reply with content: Field required. The two explicit synchronous HTTP tools send JSON-RPC directly to the same official Shopify MCP endpoint and return the original JSON to the model, avoiding that incompatible validator. The profile is fixed in the adapter. Both tools require buyer-confirmed country and currency; search also accepts query and a price object whose optional max is in that currency’s minor units. The HTTP body substitutes the full price object, including an empty object for an uncapped search. No proxy host or callback tunnel is added.
+Shopify can return a JSON-RPC result containing structuredContent without a content array. A real test Agent reached Shopify and received HTTP 200, but Agora's native MCP client's CallToolResult validator rejected that reply with content: Field required. The two explicit synchronous HTTP tools send JSON-RPC directly to the same official Shopify MCP endpoint and return the original JSON to the model, avoiding that incompatible validator. The profile is fixed in the adapter. The direct tools pass a delivery country and localization hint; search also accepts query and a price object whose optional max is in that currency’s minor units. The HTTP body substitutes the full price object, including an empty object for an uncapped search. For inline offers, the same synchronous tool mechanism calls our Next.js handler, which supplies the Shopify arguments and publishes a structured event to the current RTM channel. The server signs short-lived Signaling publish tokens with the App Certificate. Session and search references are also signed and short-lived.
 
 ## Conversation behavior
 
 ### What the assistant helps with
 
-Clarify what the caller wants and confirm their delivery country and currency. Search across requested product categories with an optional budget, and inspect the strongest candidate using the same market before recommending it. Explain one concrete reason and at most one alternative. Preserve corrections without repeating intake.
+Identify the requested product, then ask about budget and the key preference if the caller has left both open. For a broad request, clarify a detail that would change which product type to search. Search with the information available when the caller chooses to browse. Delivery starts in the United States and follows any destination or currency the caller specifies. Search across requested product categories with an optional budget, and inspect the strongest candidate using the same market before recommending it. Explain one concrete reason and at most one alternative. Preserve corrections without repeating intake.
 
 Use fresh tool facts, check the selected variant's price and availability, and read the returned currency’s minor units correctly; never compare or relabel mixed-currency offers. Unknown price or availability stays unknown. Catalog-inferred descriptions are discovery guidance; exact compatibility must be checked with the merchant.
 
@@ -60,17 +60,17 @@ An upstream merchant checkout URL does not establish that this application creat
 
 ### Integration contract
 
-The HTTP-to-MCP endpoint is https://catalog.shopify.com/api/ucp/mcp. Only SearchShopifyProducts and GetShopifyProduct are exposed. The adapter supplies meta.ucp-agent.profile, catalog arguments and buyer-confirmed country/currency context for each upstream call. Local trials use Shopify's hosted example profile; optional credentials stay server-only.
+The HTTP-to-MCP endpoint is https://catalog.shopify.com/api/ucp/mcp. The direct path exposes SearchShopifyProducts and GetShopifyProduct. The inline path also exposes SearchShopifyMarket. The adapter supplies meta.ucp-agent.profile, catalog arguments and delivery country and optional currency context for each upstream call. Local trials use Shopify's hosted example profile; optional credentials stay server-only.
 
 The retained diagnostic GET /api/catalog/search and GET /api/catalog/product routes use no-store and are not part of the public page workflow. No database or public local-server callback is required.
 
-## Market and currency contract (verified 2026-11-10)
+## Market and currency contract
 
 The [Shopify Global Catalog documentation](https://shopify.dev/docs/agents/catalog/global-catalog) and the live `tools/list` schema expose free-text product search, `context.address_country` (ISO 3166-1 alpha-2), `context.currency` (ISO 4217), `filters.ships_to.country`, and optional integer minor-unit price limits. They do not restrict queries to microphones/cameras or fix U.S./USD. No exhaustive market/currency availability matrix was established by these sources.
 
 Direct anonymous live searches succeeded for GB/GBP running shoes, CA/CAD coffee beans and JP/JPY backpacks. GB results used GBP; CA and JP results included USD alongside the requested currency. These observations establish successful requests for those cases only. A requested currency is a localization signal, not guaranteed conversion, and market/category coverage depends on merchant offers. Never compare differently denominated amounts, convert currencies without a conversion service, or silently substitute a different market.
 
-`SearchShopifyProducts` requires `query`, `country`, `currency`, and `price`. Set `price.max` in the currency's minor units, or pass `{}` with no cap. `GetShopifyProduct` requires `id`, `country`, and `currency`. The adapter fixes neither market nor budget. The [Agora HTTP tool contract](https://docs.agora.io/en/api-reference/api-ref/conversational-ai/join) supports complete body placeholders that preserve JSON type, allowing the entire price object to be substituted without unresolved optional placeholders.
+The inline `SearchShopifyProducts` tool requires only the query and result count, uses US delivery, and accepts the currency of each offer. `SearchShopifyMarket` accepts an explicit destination, currency or budget. Pass `ANY` to accept the actual currency from each offer when the buyer only changes the destination. Explicit currency preferences and budgets restrict results to the matching currency. Apply an unlabeled budget in the destination’s usual currency. For an inline market search, pass `maxPrice` in currency minor units or zero when there is no budget. Inline product details reuse the search market. The direct voice-only tools pass the delivery country and a currency hint to Shopify.
 
 Diagnostic API examples:
 
@@ -78,9 +78,9 @@ Diagnostic API examples:
 - `/api/catalog/search?q=coffee%20beans&country=CA&currency=CAD` (no cap)
 - `/api/catalog/product?id=RETURNED_ID&country=GB&currency=GBP`
 
-Country and currency are required on both diagnostic routes. Country format and runtime-recognized ISO currency are checked before provider traffic; these checks do not certify provider coverage. The optional diagnostic budget is in major units. `lib/shopify-market.ts` uses Intl currency digits to convert budgets, rejects excess precision and unsafe integer amounts, and supplies aligned unit guidance to the Agent. Returned amounts remain integers with their original currency codes. Normalization selects available matching-currency offers, excludes mismatched prices from comparisons, and preserves unknown price/availability. Search `warnings` reports other returned currencies; an empty normalized result is not proof that no inventory exists. Raw voice-tool results are interpreted under the Agent's currency-checking instructions; they do not pass through diagnostic normalization.
+Country and currency are required on both diagnostic routes. Country format and runtime-recognized ISO currency are checked before provider traffic; these checks do not certify provider coverage. The optional diagnostic budget is in major units. `lib/shopify-market.ts` uses Intl currency digits to convert budgets, rejects excess precision and unsafe integer amounts, and supplies aligned unit guidance to the Agent. Returned amounts remain integers with their original currency codes. Normalization selects available matching-currency offers, excludes mismatched prices from comparisons, and preserves unknown price/availability. Search `warnings` reports other returned currencies; an empty normalized result is not proof that no inventory exists. The direct voice-only path interprets raw Shopify results under the Agent currency rules. The inline path verifies exact variant identity, matching currency, available stock and budget server-side before supplying the offer to the Agent and page.
 
-The conversation must ask for missing delivery country or ambiguous currency before searching and retain corrections within the current call. The reference date clock and English voice settings do not select a buyer location. Automated request/prompt checks establish configuration and HTTP behavior; hosted tool execution and real speech need separate acceptance.
+The conversation defaults to US delivery, picks up destination changes immediately, and reports each offer in its own currency unless the buyer requests a currency or sets a budget. The reference date clock and English voice settings do not select a buyer location. Automated request/prompt checks establish configuration and HTTP behavior; hosted tool execution and real speech need separate acceptance.
 
 ## Token lifetime compatibility
 

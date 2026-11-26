@@ -30,7 +30,7 @@ export interface TranscriptMessage {
 }
 export interface ConversationPanelProps {
   id: string;
-  name?: string;
+  name: string;
   messages: TranscriptMessage[];
   pending: boolean;
 
@@ -45,12 +45,14 @@ export interface ConversationPanelProps {
 function TranscriptScrollRestoration({
   hidden,
   messages,
+  agentRun,
   following,
   viewport,
   position,
 }: {
   hidden?: boolean;
   messages: TranscriptMessage[];
+  agentRun?: ConversationPanelProps['agentRun'];
   following: RefObject<boolean>;
   viewport: RefObject<HTMLDivElement | null>;
   position: RefObject<number>;
@@ -61,14 +63,14 @@ function TranscriptScrollRestoration({
     if (hidden) return;
     if (following.current) scrollToEnd({ behavior: 'auto' });
     else viewport.current?.scrollTo({ top: position.current, behavior: 'auto' });
-  }, [hidden, messages, following, viewport, position, scrollToEnd]);
+  }, [hidden, messages, agentRun, following, viewport, position, scrollToEnd]);
 
   return null;
 }
 
 export function ConversationPanel({
   id,
-  name = 'IT Support Assistant',
+  name,
   messages,
   pending,
   voiceState = 'ready',
@@ -82,19 +84,6 @@ export function ConversationPanel({
   const viewport = useRef<HTMLDivElement>(null);
   const position = useRef(0);
   const [autoScroll, setAutoScroll] = useState(true);
-  const displayedMessages: TranscriptMessage[] =
-    messages.length === 0 && !agentRun
-      ? [
-          {
-            id: 'conversation-placeholder',
-            role: 'agent',
-            text:
-              voiceState === 'connecting'
-                ? 'Connecting…'
-                : 'Describe your IT issue to get started.',
-          },
-        ]
-      : messages;
   const agentRunAnchorFound = agentRun
     ? messages.some((message) => message.id === agentRun.afterMessageId)
     : false;
@@ -108,8 +97,8 @@ export function ConversationPanel({
       data-voice-state={voiceState}
     >
       <div className="ag-transcript">
-        <MessageScrollerProvider autoScroll={!hidden && autoScroll} defaultScrollPosition="end">
-          <TranscriptScrollRestoration hidden={hidden} messages={displayedMessages} following={following} viewport={viewport} position={position} />
+        <MessageScrollerProvider autoScroll={!hidden && autoScroll} defaultScrollPosition="start">
+          <TranscriptScrollRestoration hidden={hidden} messages={messages} agentRun={agentRun} following={following} viewport={viewport} position={position} />
           <MessageScroller>
             <MessageScrollerViewport
               ref={viewport}
@@ -146,7 +135,7 @@ export function ConversationPanel({
               }}
             >
               <MessageScrollerContent>
-                {displayedMessages.map((message) => (
+                {messages.map((message) => (
                   <Fragment key={message.id}>
                     <MessageScrollerItem messageId={message.id}>
                       <Message

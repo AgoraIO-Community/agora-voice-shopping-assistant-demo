@@ -23,7 +23,7 @@ A voice shopping assistant demo for searching and comparing products across Shop
 ## Features
 
 - **Search by voice:** find products by describing what you need.
-- **Choose your market:** search for your delivery country and preferred currency.
+- **Delivery market:** starts in the United States. Change the country or request a currency by voice.
 - **Budget-aware comparisons:** compare products within an optional budget.
 - **Product details:** ask about prices, availability, variants, and sellers.
 - **Follow-up conversation and transcript:** change your requirements and follow the live transcript.
@@ -77,6 +77,8 @@ NEXT_AGORA_APP_CERTIFICATE=your_agora_app_certificate
 
 The default models need no separate provider API keys. Keep the App Certificate server-only. Optional Shopify settings are listed in [env.local.example](env.local.example).
 
+To show offers in the transcript, use a public HTTPS origin reachable by Agora. Vercel production can use its system production URL. For other deployments set `SHOPPING_TOOL_ORIGIN` to that origin. The server uses the existing App ID and App Certificate to issue short-lived Signaling publish tokens. Voice shopping is available with the basic setup.
+
 **2. Start the app**
 
 ```bash
@@ -103,7 +105,7 @@ The maintained Community demo uses GitHub Actions for production deployment afte
 ## How It Works
 
 1. **Start shopping:** Choose **Start voice shopping** and allow microphone access.
-2. **Describe your request:** Share what you need, your delivery country, currency, and optional budget.
+2. **Describe your request:** Share what you need. You can change the delivery country, request a particular currency, or give a budget.
 3. **Compare products:** The Agent searches Shopify and checks product details to recommend options.
 4. **Refine your search:** Ask follow-up questions, change your requirements, or end the session.
 

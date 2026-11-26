@@ -1,4 +1,4 @@
-import type { CatalogMarket } from '@/types/shopify';
+import type { CatalogMarket, CatalogMoney } from '@/types/shopify';
 
 const currencies = new Set(Intl.supportedValuesOf('currency'));
 
@@ -7,18 +7,29 @@ export class CatalogError extends Error {
 }
 
 export const marketProperties = {
-  country: { type: 'string', pattern: '^[A-Z]{2}$', description: 'Buyer-confirmed delivery country, ISO 3166-1 alpha-2. Do not infer from language or currency.' },
-  currency: { type: 'string', enum: [...currencies], description: 'Buyer-confirmed ISO 4217 budget currency. A dollar sign alone is ambiguous. Requested currency does not guarantee returned offer currency.' },
+  country: { type: 'string', pattern: '^[A-Z]{2}$', description: 'Delivery country as an ISO 3166-1 alpha-2 code. Use US until the buyer names a different delivery country.' },
+  currency: { type: 'string', enum: [...currencies], description: 'ISO 4217 currency. Include it in the shopping market when requested or when needed to apply a budget.' },
 };
 
-export function validateMarket(country: string, currency: string): CatalogMarket {
-  if (!/^[A-Z]{2}$/.test(country)) throw new CatalogError(400, 'Specify a two-letter delivery country code.');
+export function validateMarket(country: string, currency: string): Required<CatalogMarket> {
+  validateDeliveryCountry(country);
   if (!currencies.has(currency)) throw new CatalogError(400, 'Specify a recognized three-letter currency code.');
   return { country, currency };
 }
 
+export function validateDeliveryCountry(country: unknown): asserts country is string {
+  if (typeof country !== 'string' || !/^[A-Z]{2}$/.test(country)) {
+    throw new CatalogError(400, 'Specify a two-letter delivery country code.');
+  }
+}
+
 export function currencyDigits(currency: string): number {
   return new Intl.NumberFormat('en', { style: 'currency', currency }).resolvedOptions().maximumFractionDigits!;
+}
+
+export function formatCatalogPrice({ amount, currency }: CatalogMoney): string {
+  return new Intl.NumberFormat('en', { style: 'currency', currency, currencyDisplay: 'code' })
+    .format(amount / 10 ** currencyDigits(currency));
 }
 
 export function budgetInMinorUnits(budget: number | undefined, currency: string): number | undefined {

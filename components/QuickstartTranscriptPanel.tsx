@@ -1,8 +1,10 @@
 'use client';
 
-import { ConversationPanel } from './agent-ui/conversation-panel';
+import { ConversationPanel, type TranscriptMessage as PanelMessage } from './agent-ui/conversation-panel';
 import type { VoiceState } from './status';
 import { getScenarioPresentation } from '@/lib/presentation';
+import type { ShoppingEvent } from '@/lib/shopping-results';
+import { shoppingTranscriptContent } from './ShoppingResult';
 
 type TranscriptMessage = {
   turn_id?: string | number;
@@ -16,6 +18,7 @@ type Props = {
   agentUID: string;
   state?: VoiceState;
   hidden?: boolean;
+  shoppingEvent?: ShoppingEvent;
 };
 
 export function QuickstartTranscriptPanel({
@@ -24,10 +27,16 @@ export function QuickstartTranscriptPanel({
   agentUID,
   state = 'ready',
   hidden,
+  shoppingEvent,
 }: Props) {
-  const messages = currentInProgressMessage
-    ? [...messageList, currentInProgressMessage]
-    : messageList;
+  const transcript = currentInProgressMessage ? [...messageList, currentInProgressMessage] : messageList;
+  const messages: PanelMessage[] = transcript.map((message) => ({
+    id: `${message.uid}-${message.turn_id ?? message.createdAt ?? 'current'}`,
+    role: String(message.uid) === agentUID ? 'agent' : 'user',
+    text: message.text?.trim() || '…',
+    createdAt: message.createdAt,
+    streaming: message === currentInProgressMessage,
+  }));
   return (
     <ConversationPanel
       id="scenario-transcript"
@@ -36,13 +45,8 @@ export function QuickstartTranscriptPanel({
       voiceState={state}
       hidden={hidden}
       className="demo-conversation"
-      messages={messages.map((message) => ({
-        id: `${message.uid}-${message.turn_id ?? message.createdAt ?? 'current'}`,
-        role: String(message.uid) === agentUID ? 'agent' : 'user',
-        text: message.text?.trim() || '…',
-        createdAt: message.createdAt,
-        streaming: message === currentInProgressMessage,
-      }))}
+      messages={messages}
+      agentRun={shoppingTranscriptContent(messages, shoppingEvent)}
     />
   );
 }

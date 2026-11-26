@@ -16,7 +16,7 @@ This direct-entry rule applies to the base template and all scenarios. It supers
 
 ## Buyer-selected shopping markets
 
-The shopping scenario uses the buyer-confirmed delivery country and currency, not a fixed U.S. market. Keep the voice interface and repository content in English. Examples may illustrate multiple markets and categories; never treat them as product restrictions. Ask for missing country or ambiguous currency before search, reuse them for product details, and replace them when corrected. Use ISO 4217 minor units and compare only matching-currency prices; never invent exchange rates or guarantee worldwide coverage. The reference clock does not establish buyer location. Keep synthetic examples distinguished from live facts, and retain source citations and third-party licenses.
+The shopping scenario starts with United States delivery. Use the delivery country specified by the buyer for subsequent searches. Keep the voice interface and repository content in English. Examples may illustrate multiple markets and categories. Quote prices in the currency returned by Shopify. Filter by currency only when the buyer requests it or a budget needs it. A budget without a stated currency uses the destination’s usual currency. Use ISO 4217 minor units in Catalog requests and compare prices only within the same currency. Keep synthetic examples distinguished from live facts, and retain source citations and third-party licenses.
 
 ## Repository language
 
@@ -35,7 +35,7 @@ Use Node.js 24 from .nvmrc and pnpm 9.15.9. Install with pnpm install --frozen-l
 - components/LandingPage.tsx owns token/invite bootstrap, RTM, renewal, stop and current-page state.
 - components/ConversationComponent.tsx owns guarded RTC/toolkit initialization, transcripts and hook-owned media.
 - lib/agent-config.ts, lib/scenario-knowledge.ts and lib/prompt-context.ts own voice guidance and reference date context; the reference clock does not select a shopping market.
-- lib/agent-tools.ts exposes only SearchShopifyProducts and GetShopifyProduct.
+- lib/agent-tools.ts exposes the read-only SearchShopifyProducts and GetShopifyProduct tools. The inline path also exposes SearchShopifyMarket for explicit market or budget preferences. When inline offers are enabled, app/api/catalog/voice verifies exact variants and publishes structured results via Agora RTM.
 - lib/shopify-config.ts and lib/shopify-catalog.ts own the fixed official endpoint, profile/token, diagnostic queries and normalization.
 - components/ScenarioFaq.tsx owns the FAQ drawer and usage answers; styles/faq.css owns its scrolling and transitions. The header trigger shares the existing Dialog root with the drawer in LandingPage.
 - app/api owns token/invite/stop and diagnostic read-only Catalog routes. The Agent constructor owns static waiting fillers.
@@ -51,11 +51,11 @@ The conversation header shows a small, muted countdown (Demo ends in 10:00) imme
 - Preserve RtcTokenBuilder.buildTokenWithRtm, RTM identity/UID matching and RTM readiness before RTC/toolkit mount.
 - Keep the isReady StrictMode guard and stable RTC client ref. useJoin owns leave, the microphone hook owns track cleanup, and usePublish owns publication. Never manually close a hook-owned track or disable React StrictMode.
 - Remap the toolkit's local uid=0 sentinel and retain interrupted turns.
-- Keep the public page focused on the shared voice workspace and usage FAQ. Do not add a manual product browser or direct callers to removed product/purchase controls.
-- Keep FAQ in the upper-right header beside Inspector. Open it only on request in a right-side drawer; do not restore a page-footer FAQ or a secondary link next to the voice start action. Preserve keyboard focus, Escape/backdrop dismissal and internal scrolling.
+- Keep shopping results in the shared voice workspace transcript. Render a verified single offer as a card and two verified offers as a comparison table. Product links open their merchant details pages.
+- Keep FAQ in the upper-right header beside Inspector. Open it only on request in a right-side drawer. Preserve keyboard focus, Escape/backdrop dismissal and internal scrolling.
 - Place Build Now beside the start action, in the active voice dock and beside Start again after the session.
 - Use the platform fillerWords configuration for waiting feedback: static phrases after a 1500 ms response wait. Keep failureMessage separate. Tool waits reuse the same configuration; do not add a second LLM request to generate fillers.
-- Use synchronous HTTP tools for Shopify MCP: the native MCP validator rejects successful structuredContent-only replies that omit content. The adapter supplies UCP metadata; country and currency come from buyer-confirmed tool arguments. An empty price object represents an uncapped search. Preserve typed object substitution for price filters.
+- Use synchronous HTTP tools for Shopify MCP: the native MCP validator rejects successful structuredContent-only replies that omit content. The adapter supplies UCP metadata; the inline adapter defaults the delivery country to US and accepts currency preferences when supplied. An empty price object represents an uncapped search. Preserve typed object substitution for price filters.
 - Keep Shopify access read-only. Do not add cart changes, ordering, payment collection, stock reservation, shipping, refunds or persistent shopping history.
 - Use fresh Catalog replies, no-store requests/responses and original merchant image URLs. Do not cache results, re-host images or copy live listings into fixtures.
 - lib/shopify-market.ts owns diagnostic market validation and currency-specific budget conversion. Prices use currency minor units. Unknown price/stock remains unknown; inferred descriptions are not verified specifications. The merchant confirms final totals and delivery.

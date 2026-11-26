@@ -1,0 +1,64 @@
+import type { CatalogMarket, CatalogMoney } from '@/types/shopify';
+
+export const SHOPPING_PUBLISHER = 'voice-shopping-catalog';
+
+export type ShoppingOffer = {
+  id: string;
+  title: string;
+  variant: string;
+  merchant: string;
+  price: CatalogMoney;
+  productUrl: string | null;
+  options: { name: string; label: string }[];
+};
+
+type SearchVersion = { id: string; startedAt: number };
+export type ShoppingResult = {
+  type: 'shopping.result';
+  search: SearchVersion;
+  lookupAt: number;
+  checkedAt: number;
+  market: CatalogMarket;
+  offers: [ShoppingOffer] | [ShoppingOffer, ShoppingOffer];
+};
+export type ShoppingEvent =
+  | { type: 'shopping.search'; search: SearchVersion }
+  | { type: 'shopping.notice'; search: SearchVersion; lookupAt: number; message: string }
+  | ShoppingResult;
+
+export function merchantUrl(value: string): string | null {
+  try {
+    const url = new URL(value);
+    return url.protocol === 'https:' && !url.username && !url.password ? url.href : null;
+  } catch {
+    return null;
+  }
+}
+
+export function isShoppingEvent(value: unknown): value is ShoppingEvent {
+  const event = value as ShoppingEvent | null;
+  if (!event?.search || typeof event.search.id !== 'string' || !Number.isSafeInteger(event.search.startedAt)) return false;
+  if (event.type === 'shopping.search') return true;
+  if (event.type === 'shopping.notice') {
+    return Number.isSafeInteger(event.lookupAt) && typeof event.message === 'string';
+  }
+  return event.type === 'shopping.result' && Number.isSafeInteger(event.lookupAt) && Number.isSafeInteger(event.checkedAt) &&
+    /^[A-Z]{2}$/.test(event.market?.country) &&
+    (event.market.currency === undefined || /^[A-Z]{3}$/.test(event.market.currency)) &&
+    Array.isArray(event.offers) && event.offers.length >= 1 && event.offers.length <= 2 &&
+    event.offers.every(offer => offer && typeof offer.id === 'string' && typeof offer.title === 'string' &&
+      typeof offer.variant === 'string' && typeof offer.merchant === 'string' && offer.price && /^[A-Z]{3}$/.test(offer.price.currency) &&
+      (event.market.currency === undefined || offer.price.currency === event.market.currency) &&
+      Number.isSafeInteger(offer.price.amount) && offer.price.amount >= 0 &&
+      (offer.productUrl === null || typeof offer.productUrl === 'string' && merchantUrl(offer.productUrl) !== null) &&
+      Array.isArray(offer.options) && offer.options.every(option => option && typeof option.name === 'string' && typeof option.label === 'string'));
+}
+
+export function updateShoppingEvent(previous: ShoppingEvent | null, next: ShoppingEvent): ShoppingEvent {
+  if (!previous) return next;
+  const bySearch = next.search.startedAt - previous.search.startedAt || next.search.id.localeCompare(previous.search.id);
+  if (bySearch < 0) return previous;
+  if (bySearch > 0) return next;
+  if (next.type === 'shopping.search') return previous;
+  return previous.type !== 'shopping.search' && next.lookupAt <= previous.lookupAt ? previous : next;
+}

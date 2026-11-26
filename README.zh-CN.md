@@ -24,7 +24,7 @@
 ## 功能
 
 - **语音搜索：** 描述需求来查找商品。
-- **市场选择：** 按配送国家和偏好币种搜索。
+- **市场选择：** 默认配送到美国。你可以用语音更改配送国家或指定币种。
 - **预算比较：** 在可选预算内比较商品。
 - **商品详情：** 询问价格、可售情况、规格选项和商家。
 - **追问与转写：** 调整需求并查看实时文字记录。
@@ -86,6 +86,8 @@ NEXT_AGORA_APP_CERTIFICATE=your_agora_app_certificate
 
 默认语音和语言模型无需单独配置 API Key。App Certificate 仅限服务端使用，请保存在 `.env.local`，不要暴露在浏览器代码中。配置模板见 [env.local.example](env.local.example)。
 
+在字幕区显示商品卡和两款对比表时，Agora 需要能访问应用的 HTTPS 地址。Vercel 生产环境可使用系统提供的生产 URL，其他部署通过 `SHOPPING_TOOL_ORIGIN` 指定该地址。服务端用现有的 App ID 和 App Certificate 签发短期 Signaling Token。基本配置即可使用语音购物。
+
 Shopify 可选配置见 [env.local.example](env.local.example)。
 
 **2. 启动应用**
@@ -118,7 +120,7 @@ Community 官方演示站通过 GitHub Actions 在验证通过后部署生产环
 ## 使用流程
 
 1. **开始购物：** 选择 **Start voice shopping** 并允许使用麦克风。
-2. **描述需求：** 说明商品、配送国家、币种和可选预算。
+2. **描述需求：** 说明你想买什么。你可以更改配送国家、指定币种或给出预算。
 3. **比较商品：** Agent 搜索 Shopify 并查询商品详情以推荐选项。
 4. **调整搜索：** 继续追问、修改要求或结束会话。
 

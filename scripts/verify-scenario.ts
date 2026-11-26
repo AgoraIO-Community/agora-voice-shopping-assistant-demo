@@ -12,7 +12,15 @@ assert.match(getScenarioPrompt(), /No cart changes, order placement/);
 assert.match(getScenarioPrompt(), /ISO 4217 minor-unit prices/);
 assert.match(getScenarioPrompt(), /price.max/);
 assert.match(getScenarioPrompt(), /budget is optional/i);
-assert.match(getScenarioPrompt(), /Only compare offers in the confirmed budget currency/);
+assert.match(getScenarioPrompt(), /Default to United States delivery/);
+for (const inline of [false, true]) {
+  const prompt = getScenarioPrompt(undefined, inline);
+  assert.match(prompt, /Before calling a search tool, check whether the shopper has already given a budget or a useful requirement/);
+  assert.match(prompt, /After asking about preferences once, use whatever answer they give/);
+  assert.doesNotMatch(prompt, /when the product is clear, search immediately/i);
+}
+assert.match(getScenarioPrompt(undefined, true), /Use SearchShopifyProducts for the default US market/);
+assert.match(getScenarioPrompt(), /Apply a stated budget only to offers in the budget currency/);
 assert.doesNotMatch(config.role + config.greeting, /microphones|cameras|electronics/);
 assert.doesNotMatch(getScenarioPrompt(), /Agora Mini Mic|Agora Studio Mic|Agora Desk Camera/);
 assert.doesNotMatch(getScenarioPrompt(), /AG-100[123]|patient-alex|AST-R3001|travelerKey|participantId/);

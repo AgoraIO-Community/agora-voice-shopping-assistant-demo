@@ -99,6 +99,7 @@ function isRtmSalStatusPayload(value: unknown): value is RtmSalStatusPayload {
 export default function ConversationComponent({
   agoraData,
   rtmClient,
+  shoppingEvent,
   onTokenWillExpire,
   onEndConversation,
   onBuild,
@@ -719,6 +720,7 @@ export default function ConversationComponent({
         <>
           <QuickstartTranscriptPanel
             messageList={messageList}
+            shoppingEvent={shoppingEvent}
             currentInProgressMessage={currentInProgressMessage}
             agentUID={agentUID}
             state={voiceState}

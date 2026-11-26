@@ -6,7 +6,7 @@ Find and compare products through Shopify Global Catalog and discuss the trade-o
 
 ## 2. Try the Demo
 
-Follow [local setup](README.md#run-it). Choose Start voice shopping and describe your needs, such as trail running shoes delivered to the UK under GBP 150. Ask for one comparison, correct a requirement and request the product and merchant names. FAQ in the upper-right header opens the usage drawer beside Inspector and Build.
+Follow [local setup](README.md#run-it). Choose Start voice shopping and describe your needs, such as trail running shoes delivered to the UK under GBP 150. Ask for a two-product comparison or refine a requirement at any point. When inline offers are configured, use the product card or comparison table in the transcript to open the merchant website. FAQ in the upper-right header opens the usage drawer beside Inspector and Build.
 
 ## 3. Architecture & Tech Stack
 
@@ -16,7 +16,7 @@ The existing Next.js 16, React 19, TypeScript, agora-agents, Agora RTC/RTM and a
 
 ## 4. Prerequisites & Configuration
 
-Use Node.js 24 and pnpm 9.15.9. Preserve .env.local and configure NEXT_PUBLIC_AGORA_APP_ID and server-only NEXT_AGORA_APP_CERTIFICATE. Anonymous Shopify local trials need no key; optional SHOPIFY_CATALOG_ACCESS_TOKEN and SHOPIFY_UCP_AGENT_PROFILE_URL are documented in env.local.example. Production needs an owned UCP profile and appropriate Catalog credentials.
+Use Node.js 24 and pnpm 9.15.9. Preserve .env.local and configure NEXT_PUBLIC_AGORA_APP_ID and server-only NEXT_AGORA_APP_CERTIFICATE. Anonymous Shopify local trials need no key; optional SHOPIFY_CATALOG_ACCESS_TOKEN and SHOPIFY_UCP_AGENT_PROFILE_URL are documented in env.local.example. Production needs an owned UCP profile and appropriate Catalog credentials. For inline cards and comparisons, set `SHOPPING_TOOL_ORIGIN` to the deployment’s public HTTPS origin when required, as documented in the [README](README.md). The server signs the Signaling publish token with the existing App Certificate.
 
 ## 5. Quick Start
 
@@ -36,7 +36,7 @@ Each session ends automatically after 10 minutes; choose Start again to continue
 
 ## 7. Customize for Your Business
 
-Edit lib/agent-config.ts for conversation flow, lib/agent-tools.ts for the HTTP-to-MCP allowlist, lib/shopify-config.ts for the profile/token and components/ScenarioFaq.tsx for usage answers. Keep product data fresh, buyer-confirmed delivery country and currency consistent across tools, currency minor units correct, and purchase completion on merchant websites. A budget is optional. Compare only offers in the confirmed currency; do not invent conversion rates or guarantee market coverage.
+Edit lib/agent-config.ts for conversation flow, lib/agent-tools.ts for the HTTP-to-MCP allowlist, lib/shopify-config.ts for the profile/token and components/ScenarioFaq.tsx for usage answers. Keep product data fresh, delivery country and any explicit currency consistent across tools, currency minor units correct, and purchase completion on merchant websites. A budget is optional. Default to US delivery and report each returned currency. Compare prices within the same currency; do not invent conversion rates or guarantee market coverage.
 
 ## 8. Deployment & Validation
 

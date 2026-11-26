@@ -1,3 +1,4 @@
+import type { ShoppingEvent } from '@/lib/shopping-results';
 import type { RTMClient } from 'agora-rtm';
 import type { MouseEventHandler, ReactNode } from 'react';
 import type { AgentSignalSnapshot } from '@/lib/agent-signal';
@@ -32,6 +33,7 @@ export interface AgoraRenewalTokens {
 }
 
 export interface ConversationComponentProps {
+  shoppingEvent?: ShoppingEvent;
   agoraData: AgoraTokenData;
   rtmClient: RTMClient;
   onTokenWillExpire: (uid: string) => Promise<AgoraRenewalTokens>;

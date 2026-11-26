@@ -16,12 +16,14 @@ async function main() {
     message('voice-user', 'Please compare two microphones.'),
     message('agent', 'Agent text' + context),
     message('voice-user', 'The product ID is gid://shopify/ProductVariant/12345.'),
+    message('agent', '**Product.** See [the merchant](https://example.com/products/test).'),
   ], 'voice-user');
   assert.equal(visible[0].text, 'Tell me about Example Mic. My budget is USD 150.');
   assert.equal(visible[0].uid, 'voice-user');
   assert.equal(visible[1].text, 'Please compare two microphones.');
   assert.equal(visible[2].text, 'Agent text' + context);
   assert.equal(visible[3].text, 'The product ID is gid://shopify/ProductVariant/12345.');
+  assert.equal(visible[4].text, 'Product. See the merchant.');
   const config = getScenarioConfig();
   assert.equal(getScenarioPresentation().id, config.id);
   const tools = getScenarioTools();
@@ -37,6 +39,14 @@ async function main() {
     assert.equal(body.params.arguments.catalog.context.currency, '{{args.currency}}');
     assert.equal(body.params.arguments.catalog.context.address_country, '{{args.country}}');
   }
+  const inline = getScenarioTools({ origin: 'https://example.com', ticket: 'test-ticket' });
+  assert.deepEqual(inline.map(tool => tool.function.name), ['SearchShopifyProducts', 'SearchShopifyMarket', 'GetShopifyProduct']);
+  const defaultSearch = inline[0];
+  assert.deepEqual(defaultSearch.function.parameters?.required, ['query', 'offerCount']);
+  assert.deepEqual(defaultSearch.server.body, {
+    action: 'search', query: '{{args.query}}', country: 'US', offerCount: '{{args.offerCount}}',
+  });
+
   const landing = fs.readFileSync('components/LandingPage.tsx', 'utf8');
   assert.doesNotMatch(landing, /api\/scenarios|shopping_session_id|event_session_id|followUpApi|useShopping|useFollowUps/);
 

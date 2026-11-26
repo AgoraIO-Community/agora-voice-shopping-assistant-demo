@@ -1,8 +1,12 @@
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
+import { randomBytes } from 'node:crypto';
 import type { AddressInfo } from 'node:net';
 import { NextRequest } from 'next/server';
 import { GET as search } from '../app/api/catalog/search/route';
+import { POST as voiceCatalog } from '../app/api/catalog/voice/route';
+import { signShoppingTicket } from '../lib/shopping-tool-delivery';
+import { isShoppingEvent, updateShoppingEvent, type ShoppingEvent } from '../lib/shopping-results';
 import { GET as getProduct } from '../app/api/catalog/product/route';
 import { getScenarioTools } from '../lib/agent-tools';
 import { budgetInMinorUnits } from '../lib/shopify-market';
@@ -216,4 +220,97 @@ async function main() {
   }
 }
 
-main().catch(error => { console.error(error); process.exitCode = 1; });
+async function verifyTranscriptOffers() {
+  const secret = randomBytes(16).toString('hex');
+  process.env.NEXT_AGORA_APP_CERTIFICATE = secret;
+  process.env.NEXT_PUBLIC_AGORA_APP_ID = '0123456789abcdef0123456789abcdef';
+  const fakeProduct = structuredClone(fixture);
+  fakeProduct.variants[0].price.amount = 7999;
+  const selected = fakeProduct.variants.map(variant => ({ productId: fakeProduct.id, variantId: variant.id }));
+  const published: ShoppingEvent[] = [];
+  const originalFetch = globalThis.fetch;
+  let failPublish = false;
+  let emptySearch = false;
+  let voiceMarket: { country: string; currency?: string } = { country: 'US', currency: 'USD' };
+  globalThis.fetch = async (url, init) => {
+    if (String(url) === SHOPIFY_CATALOG_ENDPOINT) {
+      const body = JSON.parse(String(init?.body));
+      const catalog = body.params.arguments.catalog;
+      assert.equal(catalog.context.address_country, voiceMarket.country);
+      if (body.params.name === 'search_catalog') assert.equal(catalog.filters.ships_to.country, voiceMarket.country);
+      assert.equal(catalog.context.currency, voiceMarket.currency);
+      const result = body.params.name === 'get_product' ? { product: fakeProduct } : { products: emptySearch ? [] : [fakeProduct] };
+      return Response.json({ result: { structuredContent: result } });
+    }
+    assert.equal(new URL(String(url)).pathname, '/rtm/v2/publish/0123456789abcdef0123456789abcdef/userId/voice-shopping-catalog/channelType/message/channel/shop-test');
+    assert.match(new Headers(init?.headers).get('authorization') ?? '', /^agora token=007/);
+    const event: unknown = JSON.parse(String(init?.body));
+    assert.ok(isShoppingEvent(event));
+    if (failPublish) return Response.json({ error: true, errorCode: 500 });
+    published.push(event);
+    return Response.json({ error: false, errorCode: 200 });
+  };
+  const ticket = signShoppingTicket('session', { channel: 'shop-test', id: 'owned-session' }, secret);
+  const call = (body: unknown, key = ticket) => voiceCatalog(new Request('http://localhost/api/catalog/voice', {
+    method: 'POST', body: JSON.stringify(body), headers: { Authorization: 'Bearer ' + key },
+  }));
+  try {
+    assert.equal((await call({}, 'invalid')).status, 401);
+    const search = await (await call({ action: 'search', query: 'microphones', country: 'US', currency: 'USD', price: { max: 8000 } })).json();
+    assert.equal(search.candidates.length, 1);
+    assert.equal(published[0].type, 'shopping.search');
+    assert.equal(published[1].type, 'shopping.result', 'Search alone must publish the verified offer.');
+    assert.equal(search.offers[0].price, 'USD\u00a079.99');
+    assert.ok(!JSON.stringify(search).includes('https://example.com'), 'Only the browser result receives merchant URLs.');
+
+    const detail = (selections: typeof selected) => call({ action: 'details', searchRef: search.searchRef, selections }).then(response => response.json());
+    await new Promise(resolve => setTimeout(resolve, 1));
+    const result = await detail(selected);
+    assert.equal(result.published, true);
+    assert.deepEqual(result.offers.map((offer: { variantId: string }) => offer.variantId), selected.map(offer => offer.variantId));
+    assert.equal(result.offers[0].price, 'USD\u00a079.99', 'Use the selected offer rather than the cheapest sibling variant.');
+    const compared = published[2] as Extract<ShoppingEvent, { type: 'shopping.result' }>;
+    assert.equal(compared.offers[1]?.productUrl, 'https://example.com/microphone');
+    assert.deepEqual(result.offers.map((offer: { variantId: string }) => offer.variantId), compared.offers.map(offer => offer.id));
+    assert.equal(updateShoppingEvent(compared, published[0]), compared, 'A delayed start cannot clear its own result.');
+    const newSearch = { type: 'shopping.search', search: { id: 'next', startedAt: published[0].search.startedAt + 1 } } as const;
+    assert.equal(updateShoppingEvent(newSearch, compared), newSearch, 'Old results cannot replace a newer search.');
+
+    fakeProduct.variants[1].price.currency = 'GBP';
+    assert.match((await detail(selected)).error, /confirmed available price/);
+    assert.equal(published.length, 3, 'Do not show a partial comparison when one selected variant fails.');
+    assert.match((await detail([selected[0], selected[0]])).error, /distinct/);
+    const otherTicket = signShoppingTicket('session', { channel: 'shop-test', id: 'different-session' }, secret);
+    assert.match((await (await call({ action: 'details', searchRef: search.searchRef, selections: [selected[0]] }, otherTicket)).json()).error, /conversation/);
+    voiceMarket = { country: 'US' };
+    fakeProduct.variants[0].price.currency = 'GBP';
+    const defaults = await (await call({ action: 'search', query: 'microphones', currency: 'ANY', price: {}, offerCount: 1 })).json();
+    assert.deepEqual(defaults.market, { country: 'US' });
+    assert.match(defaults.offers[0].price, /^GBP/);
+    assert.equal(defaults.published, true);
+
+    voiceMarket = { country: 'CA' };
+    const moved = await (await call({ action: 'search', query: 'microphones', country: 'CA', currency: 'ANY', maxPrice: 0 })).json();
+    assert.deepEqual(moved.market, { country: 'CA' });
+    assert.equal(moved.published, true);
+
+    voiceMarket = { country: 'US', currency: 'USD' };
+    fakeProduct.variants[0].price.currency = 'USD';
+    const budgeted = await (await call({ action: 'search', query: 'microphones', currency: 'ANY', maxPrice: 8000 })).json();
+    assert.equal(budgeted.offers[0].price, 'USD\u00a079.99');
+
+    emptySearch = true;
+    const empty = await (await call({ action: 'search', query: 'empty', country: 'US', currency: 'USD', price: {}, offerCount: 2 })).json();
+    assert.deepEqual(empty.offers, []);
+    assert.equal(published.at(-1)?.type, 'shopping.notice', 'No matches must finish the visible search status.');
+    failPublish = true;
+    const fallback = await detail([selected[0]]);
+    assert.equal(fallback.published, false);
+    assert.equal(fallback.offers.length, 1);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+  console.log('Inline shopping checks passed for exact variants, paired results, and old or undelivered events.');
+}
+
+main().then(verifyTranscriptOffers).catch(error => { console.error(error); process.exitCode = 1; });

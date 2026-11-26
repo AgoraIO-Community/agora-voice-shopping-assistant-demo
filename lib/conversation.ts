@@ -56,7 +56,10 @@ export function normalizeTranscript(
       : item.text;
     const normalizedText =
       typeof displayText === 'string'
-        ? normalizeTranscriptSpacing(displayText)
+        ? normalizeTranscriptSpacing(remappedUID === localUID ? displayText : displayText
+          .replace(/\[([^\]\r\n]+)\]\(https?:\/\/[^)\r\n]*\)/gi, '$1')
+          .replace(/https?:\/\/[^\s<>()]+/gi, '')
+          .replace(/\*\*([^*\r\n]+)\*\*/g, '$1'))
         : displayText;
     return { ...item, uid: remappedUID, text: normalizedText };
   });

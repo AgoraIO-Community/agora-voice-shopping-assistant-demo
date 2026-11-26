@@ -1,5 +1,5 @@
 export interface CatalogMoney { amount: number; currency: string; }
-export interface CatalogMarket { country: string; currency: string; }
+export interface CatalogMarket { country: string; currency?: string; }
 
 export interface CatalogVariant {
   id: string;

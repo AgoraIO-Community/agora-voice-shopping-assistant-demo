@@ -1,6 +1,7 @@
 import type { CatalogMarket, CatalogMoney, CatalogProduct, CatalogSearchResult, CatalogVariant } from '@/types/shopify';
 import { getShopifyAgentProfile, getShopifyHeaders, SHOPIFY_CATALOG_ENDPOINT } from './shopify-config';
-import { budgetInMinorUnits, CatalogError, validateMarket } from './shopify-market';
+import { budgetInMinorUnits, CatalogError, validateDeliveryCountry, validateMarket } from './shopify-market';
+import { merchantUrl, type ShoppingOffer } from './shopping-results';
 export { CatalogError } from './shopify-market';
 
 type JsonObject = Record<string, unknown>;
@@ -8,12 +9,7 @@ const object = (value: unknown): JsonObject => value !== null && typeof value ==
 const list = (value: unknown): unknown[] => Array.isArray(value) ? value : [];
 const text = (value: unknown): string => typeof value === 'string' ? value : '';
 
-function safeUrl(value: unknown): string | null {
-  try {
-    const url = new URL(text(value));
-    return url.protocol === 'https:' && !url.username && !url.password ? url.href : null;
-  } catch { return null; }
-}
+const safeUrl = (value: unknown) => merchantUrl(text(value));
 
 function money(value: unknown): CatalogMoney | null {
   const item = object(value);
@@ -43,19 +39,20 @@ function variant(value: unknown, title: string): CatalogVariant {
   };
 }
 
-function product(value: unknown, currency: string, maxPriceMinor?: number): CatalogProduct | null {
+function product(value: unknown, currency: string | undefined, maxPriceMinor?: number): CatalogProduct | null {
   const item = object(value);
   if (!text(item.id) || !text(item.title)) return null;
   const rawVariants = list(item.variants).map(object);
   const variants = rawVariants.map(value => variant(value, text(item.title)));
-  const candidates = variants.filter(value => value.available !== false && value.price?.currency === currency &&
+  const candidates = variants.filter(value => value.available !== false && value.price && (!currency || value.price.currency === currency) &&
     (maxPriceMinor === undefined || value.price.amount <= maxPriceMinor));
-  const selected = candidates.sort((a, b) => a.price!.amount - b.price!.amount)[0]
+  if (currency) candidates.sort((a, b) => a.price!.amount - b.price!.amount);
+  const selected = candidates[0]
     ?? variants.find(value => value.available !== false && !value.price);
   const selectedRaw = rawVariants.find(value => value.id === selected?.id) ?? {};
   const price = selected ? selected.price : variants.length ? null : money(object(item.price_range).min);
   if (variants.length && !selected) return null;
-  if (price && (price.currency !== currency || (maxPriceMinor !== undefined && price.amount > maxPriceMinor))) return null;
+  if (price && (currency && price.currency !== currency || (maxPriceMinor !== undefined && price.amount > maxPriceMinor))) return null;
   const image = [...list(selectedRaw.media), ...list(item.media)].map(object).find(value => value.type === 'image' && safeUrl(value.url));
   return {
     id: text(item.id), title: text(item.title),
@@ -66,11 +63,11 @@ function product(value: unknown, currency: string, maxPriceMinor?: number): Cata
   };
 }
 
-async function callCatalog(name: 'search_catalog' | 'get_product', catalog: JsonObject): Promise<JsonObject> {
+async function callCatalog(name: 'search_catalog' | 'get_product', catalog: JsonObject, timeoutMs = 12_000): Promise<JsonObject> {
   let response: Response;
   try {
     response = await fetch(SHOPIFY_CATALOG_ENDPOINT, {
-      method: 'POST', headers: getShopifyHeaders(), cache: 'no-store', signal: AbortSignal.timeout(12_000),
+      method: 'POST', headers: getShopifyHeaders(), cache: 'no-store', signal: AbortSignal.timeout(timeoutMs),
       body: JSON.stringify({ jsonrpc: '2.0', id: crypto.randomUUID(), method: 'tools/call',
         params: { name, arguments: { meta: { 'ucp-agent': { profile: getShopifyAgentProfile() } }, catalog } } }),
     });
@@ -106,11 +103,16 @@ async function callCatalog(name: 'search_catalog' | 'get_product', catalog: Json
   } catch { throw new CatalogError(502, 'Shopify returned an unreadable response. Please try again.'); }
 }
 
-export async function searchShopifyCatalog(query: string, market: CatalogMarket, budget?: number): Promise<CatalogSearchResult> {
+export async function searchShopifyCatalog(query: string, market: Required<CatalogMarket>, budget?: number): Promise<CatalogSearchResult> {
+  validateMarket(market.country, market.currency);
+  return searchShopifyCatalogWithLimit(query, market, budgetInMinorUnits(budget, market.currency));
+}
+
+export async function searchShopifyCatalogWithLimit(query: string, market: CatalogMarket, maxPriceMinor?: number): Promise<CatalogSearchResult> {
   const trimmed = query.trim();
   if (!trimmed || trimmed.length > 180) throw new CatalogError(400, 'Enter a product search between 1 and 180 characters.');
-  validateMarket(market.country, market.currency);
-  const maxPriceMinor = budgetInMinorUnits(budget, market.currency);
+  validateDeliveryCountry(market.country);
+  if (market.currency !== undefined) validateMarket(market.country, market.currency);
   const data = await callCatalog('search_catalog', {
     query: trimmed, context: { address_country: market.country, currency: market.currency, language: 'en-US' }, pagination: { limit: 4 },
     filters: { available: true, ships_to: { country: market.country }, ...(maxPriceMinor === undefined ? {} : { price: { max: maxPriceMinor } }) },
@@ -119,7 +121,7 @@ export async function searchShopifyCatalog(query: string, market: CatalogMarket,
   if (data.products.length && data.products.every(value => !text(object(value).id) || !text(object(value).title))) {
     throw new CatalogError(502, 'Shopify returned incomplete product information. Please try again.');
   }
-  const hasOtherCurrencies = data.products.some(value => {
+  const hasOtherCurrencies = market.currency !== undefined && data.products.some(value => {
     const item = object(value);
     return [money(object(item.price_range).min), ...list(item.variants).map(value => money(object(value).price))]
       .some(price => price && price.currency !== market.currency);
@@ -129,11 +131,40 @@ export async function searchShopifyCatalog(query: string, market: CatalogMarket,
     warnings: hasOtherCurrencies ? ['Shopify returned offers in other currencies. They were excluded from price comparisons; no currency conversion was performed.'] : [] };
 }
 
-export async function getShopifyProduct(id: string, market: CatalogMarket): Promise<CatalogProduct> {
+export async function getShopifyProduct(id: string, market: Required<CatalogMarket>): Promise<CatalogProduct> {
   if (!/^gid:\/\/shopify\/(?:p|Product|ProductVariant)\/[A-Za-z0-9_-]+$/.test(id)) throw new CatalogError(400, 'Choose a product from the search results.');
   validateMarket(market.country, market.currency);
   const data = await callCatalog('get_product', { id, context: { address_country: market.country, currency: market.currency, language: 'en-US' } });
   const result = product(data.product, market.currency);
   if (!result) throw new CatalogError(502, 'Shopify did not return an available offer for this product in the requested currency. Search again or confirm another currency.');
   return result;
+}
+
+export async function getShopifyOffer(
+  productId: string,
+  variantId: string,
+  market: CatalogMarket,
+  maxPriceMinor?: number,
+  timeoutMs?: number,
+): Promise<{ offer: ShoppingOffer; description: string }> {
+  const data = await callCatalog('get_product', {
+    id: productId,
+    context: { address_country: market.country, currency: market.currency, language: 'en-US' },
+  }, timeoutMs);
+  const item = object(data.product);
+  const title = text(item.title);
+  const exact = list(item.variants).map(object).find(offer => offer.id === variantId);
+  if (!title || !exact) throw new CatalogError(422, 'Shopify did not return that exact variant.');
+  const offer = variant(exact, title);
+  if (offer.available !== true || !offer.price || market.currency !== undefined && offer.price.currency !== market.currency ||
+      maxPriceMinor !== undefined && offer.price.amount > maxPriceMinor) {
+    throw new CatalogError(422, 'That exact variant does not have a confirmed available price within the requested market and budget.');
+  }
+  return {
+    offer: {
+      id: offer.id, title, variant: offer.title, merchant: offer.merchant, price: offer.price,
+      productUrl: offer.productUrl ?? safeUrl(item.url), options: offer.options,
+    },
+    description: offer.description || plainDescription(item.description),
+  };
 }
