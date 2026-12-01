@@ -2,7 +2,7 @@
 
 [English](README.md) | [简体中文](README.zh-CN.md) | [日本語](README.ja.md)
 
-A voice shopping assistant demo for searching and comparing products across Shopify stores, built with Agora Conversational AI.
+Role-play an outbound sales call from an office headset supplier. Jamie, the sales representative, answers questions and compares live Shopify offers using Agora Conversational AI.
 
 **[Try the live demo →](https://agora-voice-shopping-assistant-demo.vercel.app)**
 
@@ -22,7 +22,8 @@ A voice shopping assistant demo for searching and comparing products across Shop
 
 ## Features
 
-- **Search by voice:** find products by describing what you need.
+- **Simulated sales call:** Jamie opens the call and asks about your team’s purchasing needs.
+- **Context-aware Shopify search:** discuss the options already on the call and search again when you ask for new options or your requirements change.
 - **Delivery market:** starts in the United States. Change the country or request a currency by voice.
 - **Budget-aware comparisons:** compare products within an optional budget.
 - **Product details:** ask about prices, availability, variants, and sellers.
@@ -86,7 +87,7 @@ pnpm run doctor
 pnpm run dev
 ```
 
-Open [localhost:3000](http://localhost:3000), choose **Start voice shopping**, and allow microphone access. Use **End session** to finish.
+Open [localhost:3000](http://localhost:3000), choose **Start simulated call**, and allow microphone access. Use **End session** to finish.
 
 Each session ends automatically after 10 minutes; choose Start again to continue.
 
@@ -104,10 +105,10 @@ The maintained Community demo uses GitHub Actions for production deployment afte
 
 ## How It Works
 
-1. **Start shopping:** Choose **Start voice shopping** and allow microphone access.
-2. **Describe your request:** Share what you need. You can change the delivery country, request a particular currency, or give a budget.
-3. **Compare products:** The Agent searches Shopify and checks product details to recommend options.
-4. **Refine your search:** Ask follow-up questions, change your requirements, or end the session.
+1. **Start the simulated call.** Allow microphone access and wait for the assistant to introduce itself.
+2. **Describe your needs.** Tell the office headset supplier about your team, budget, quantity or purchase timeline.
+3. **Ask questions and compare.** Jamie uses the offers already discussed when they answer your question, checks missing model details as needed, and asks a short clarification if an important detail is unclear.
+4. **Choose whether to follow up.** When there is a clear buying intent and you agree to a sales follow-up, the assistant ends the role-play with a simulated handoff. Use **End session** to disconnect.
 
 ### Architecture
 
@@ -134,7 +135,7 @@ No, you can try the demo without them. For production use, see [Shopify’s auth
 
 ### What can I ask the assistant?
 
-Try “Find trail running shoes for delivery to the UK under 150 British pounds,” then “My budget is now 100 British pounds. Can you find another option?”
+Try “We need 20 wired headsets for our support team next month. What can we get for under $100 each?”
 
 ### Where do the product recommendations come from?
 

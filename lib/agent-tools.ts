@@ -15,7 +15,7 @@ export function getScenarioTools(delivery?: { origin: string; ticket: string }):
       type: 'function',
       function: {
         name: 'SearchShopifyProducts',
-        description: 'Search products across Shopify merchants for the buyer-confirmed delivery country and currency. Returns JSON-RPC result.structuredContent.products. Check each returned price currency before comparing: localization can return other currencies. Prices are integer ISO 4217 minor units, not always cents. Read-only; does not create a cart or purchase.',
+        description: 'Find new product options across Shopify merchants once the caller’s intent is clear. For questions or comparisons you can answer from existing offers, reuse those results. Returns JSON-RPC result.structuredContent.products. Check each returned price currency before comparing: localization can return other currencies. Prices are integer ISO 4217 minor units, not always cents. Read-only; does not create a cart or purchase.',
         parameters: {
           type: 'object', additionalProperties: false,
           properties: {
@@ -38,7 +38,7 @@ export function getScenarioTools(delivery?: { origin: string; ticket: string }):
       type: 'function',
       function: {
         name: 'GetShopifyProduct',
-        description: 'Retrieve fresh details for a returned Shopify product or variant ID using the same buyer-confirmed country and currency as search. Returns JSON-RPC result.structuredContent.product with integer minor-unit prices, currency codes, availability and merchant. Returned currencies may differ from the requested currency; never relabel or convert them. Read-only.',
+        description: 'Verify a candidate before first recommending it, check a missing detail, or recheck on request. Use a returned Shopify product or variant ID and the same country and currency as search. Returns JSON-RPC result.structuredContent.product with integer minor-unit prices, currency codes, availability and merchant. Returned currencies may differ from the requested currency; never relabel or convert them. Read-only.',
         parameters: {
           type: 'object', additionalProperties: false,
           properties: { id: { type: 'string', pattern: '^gid://shopify/(p|Product|ProductVariant)/[A-Za-z0-9_-]+$', description: 'Use an exact product or variant ID from search results or the caller-selected product.' }, ...marketProperties },
@@ -63,7 +63,7 @@ function getShoppingTools({ origin, ticket }: { origin: string; ticket: string }
       type: 'function',
       function: {
         name: 'SearchShopifyProducts',
-        description: 'Search Shopify for US delivery when the buyer did not request a different country, a currency, or a budget. Displays verified offers in their original currencies. Use offerCount 2 for a comparison and 1 for one recommendation.',
+        description: 'Find new Shopify offers for US delivery when the buyer did not request a different country, a currency, or a budget. Displays verified offers in their original currencies. Use offerCount 2 for a comparison and 1 for one recommendation.',
         parameters: {
           type: 'object', additionalProperties: false,
           properties: {
@@ -82,7 +82,7 @@ function getShoppingTools({ origin, ticket }: { origin: string; ticket: string }
       type: 'function',
       function: {
         name: 'SearchShopifyMarket',
-        description: 'Search and display Shopify offers when the buyer wants a different delivery country, a particular currency, or a budget. Use offerCount 2 for a comparison and 1 for one recommendation.',
+        description: 'Find new Shopify offers when the buyer wants a different delivery country, a particular currency, or a budget. Use offerCount 2 for a comparison and 1 for one recommendation.',
         parameters: {
           type: 'object', additionalProperties: false,
           properties: {
@@ -111,7 +111,7 @@ function getShoppingTools({ origin, ticket }: { origin: string; ticket: string }
       type: 'function',
       function: {
         name: 'GetShopifyProduct',
-        description: 'Check and display a different selection from the latest search. Use this for follow-up requests about specific search candidates. Pass both selections together when the buyer asks to compare them.',
+        description: 'Check a different selection or missing detail from the latest search, or display a new comparison when requested. Reuse known facts for spoken comparisons. Pass both selections when you need to display a pair.',
         parameters: {
           type: 'object', additionalProperties: false,
           properties: {

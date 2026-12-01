@@ -4,7 +4,7 @@
 
 本文仅翻译文档；应用界面和语音对话仍使用英语。请使用下方英文示例试说，中文仅供理解。
 
-基于 Agora Conversational AI 的语音购物助手演示，可跨 Shopify 商店搜索和比较商品。
+模拟办公耳机供应商的销售外呼。销售代表 Jamie 使用 Agora Conversational AI 与你对话，解答产品问题并比较 Shopify 实时商品。
 
 **[在线体验 →](https://agora-voice-shopping-assistant-demo.vercel.app)**
 
@@ -23,7 +23,8 @@
 
 ## 功能
 
-- **语音搜索：** 描述需求来查找商品。
+- **模拟销售来电。** Jamie 主动开场并了解团队采购需求。
+- **结合上下文查询 Shopify。** 可以追问已讨论的选项，也可以要求查找更多选项或调整搜索条件。
 - **市场选择：** 默认配送到美国。你可以用语音更改配送国家或指定币种。
 - **预算比较：** 在可选预算内比较商品。
 - **商品详情：** 询问价格、可售情况、规格选项和商家。
@@ -97,7 +98,7 @@ pnpm run doctor
 pnpm run dev
 ```
 
-打开 [http://localhost:3000](http://localhost:3000)，选择 **Start voice shopping** 并允许使用麦克风。需要时可请助手总结对话，点击挂断按钮（**End session**）结束。
+打开 [http://localhost:3000](http://localhost:3000)，选择 **Start simulated call** 并允许使用麦克风。需要时可请助手总结对话，点击挂断按钮（**End session**）结束。
 
 每次会话满 10 分钟自动结束，点击 Start again 可重新开始。
 
@@ -119,10 +120,10 @@ Community 官方演示站通过 GitHub Actions 在验证通过后部署生产环
 
 ## 使用流程
 
-1. **开始购物：** 选择 **Start voice shopping** 并允许使用麦克风。
-2. **描述需求：** 说明你想买什么。你可以更改配送国家、指定币种或给出预算。
-3. **比较商品：** Agent 搜索 Shopify 并查询商品详情以推荐选项。
-4. **调整搜索：** 继续追问、修改要求或结束会话。
+1. **开始模拟来电。** 允许使用麦克风，等待助手主动开场。
+2. **描述采购需求。** 告诉办公耳机供应商你的用途、预算、数量或采购时间。
+3. **提问和比较。** Jamie 优先用本次通话已有的信息回答，按需补查具体型号。关键信息不清楚时，先问一句。
+4. **决定是否让销售跟进。** 如果你有明确采购意向并同意跟进，助手会用模拟交接话术收尾。点击 **End session** 断开通话。
 
 ### 架构
 
@@ -151,7 +152,7 @@ Next.js 签发浏览器 token 并启动 Agora Agent。Agent 在对话中查询 S
 
 ### 可以问助手什么？
 
-可以说：“Find trail running shoes for delivery to the UK under 150 British pounds”（意为“找配送到英国、150 英镑以内的越野跑鞋”），再说“My budget is now 100 British pounds. Can you find another option?”（意为“预算改成 100 英镑，还有其他选项吗？”）
+可以说：“We need 20 wired headsets for our support team next month. What can we get for under $100 each?”（我们下个月需要为客服团队采购 20 副有线耳机，每副预算 100 美元，有哪些选择？）
 
 ### 商品推荐来自哪里？
 

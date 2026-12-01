@@ -15,19 +15,23 @@ const questions = [
   },
   {
     question: 'How do I start a conversation?',
-    answer: 'Choose Start voice shopping and allow microphone access when your browser asks. Speak in English and tell the assistant what you need. You can mute the microphone or end the conversation with the voice controls.',
+    answer: 'Choose Start simulated call and allow microphone access when your browser asks. The assistant opens the simulated sales call. Reply in English as the customer. You can mute the microphone or end the conversation with the voice controls.',
   },
   {
     question: 'What should I say?',
-    answer: 'Describe what you want. Delivery defaults to the United States. Tell the assistant if you want a different destination or have a budget. For example: “Find trail running shoes for delivery to the UK under 150 British pounds.” A budget is optional. You can change your requirements during the conversation.',
+    answer: 'Ask about office or contact center headsets. For example, “We need 20 wired headsets for our support team next month. What can we get for under $100 each?” Delivery defaults to the United States. You can specify a different destination.',
   },
   {
     question: 'Which products and markets does this demo cover?',
-    answer: 'You can ask about different product categories from Shopify merchants. You can change the delivery country or ask for a specific currency at any time. Prices use the actual currency returned by Shopify. A budget without a specified currency uses the delivery country’s usual currency.',
+    answer: 'The call covers office and contact center headsets from Shopify merchants. You can change the delivery country or ask for a specific currency at any time. Prices use the actual currency returned by Shopify. A budget without a specified currency uses the delivery country’s usual currency.',
   },
   {
     question: 'Why does the assistant sometimes pause?',
     answer: 'Live product checks can take a moment. A short acknowledgement can play while the assistant waits. Let it finish, then refine your request. If it reports a lookup problem, ask it to try again.',
+  },
+  {
+    question: 'What happens when I agree to a sales follow-up?',
+    answer: 'The assistant summarizes your requirements and closes the simulated call with a sales handoff. This demo simulates that handoff without contacting a sales team.',
   },
   {
     question: 'Can I place an order or pay here?',
@@ -35,7 +39,7 @@ const questions = [
   },
   {
     question: 'What if my microphone does not work?',
-    answer: 'Check that microphone access is allowed for this page and that the correct input device is selected in your browser or system settings. Make sure the microphone is not muted, then try Start voice shopping again.',
+    answer: 'Check that microphone access is allowed for this page and that the correct input device is selected in your browser or system settings. Make sure the microphone is not muted, then try Start simulated call again.',
   },
 ];
 

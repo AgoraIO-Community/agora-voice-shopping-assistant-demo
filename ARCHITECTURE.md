@@ -42,7 +42,7 @@ Shopify can return a JSON-RPC result containing structuredContent without a cont
 
 ### What the assistant helps with
 
-Identify the requested product, then ask about budget and the key preference if the caller has left both open. For a broad request, clarify a detail that would change which product type to search. Search with the information available when the caller chooses to browse. Delivery starts in the United States and follows any destination or currency the caller specifies. Search across requested product categories with an optional budget, and inspect the strongest candidate using the same market before recommending it. Explain one concrete reason and at most one alternative. Preserve corrections without repeating intake.
+The agent opens a simulated outbound call from a multi-brand office headset supplier and checks whether the caller has time. It answers category questions and learns the purchase requirements. The prompt guides Jamie to clarify unclear intent, reuse catalog results already available in the call, and search for new offers only when the caller’s request warrants it. Delivery starts in the United States and follows the caller’s stated destination and currency. A concrete need and a clear buying signal qualify the caller for a sales follow-up. The agent uses the simulated handoff closing only after explicit consent. The caller can disconnect with the existing End session control.
 
 Use fresh tool facts, check the selected variant's price and availability, and read the returned currency’s minor units correctly; never compare or relabel mixed-currency offers. Unknown price or availability stays unknown. Catalog-inferred descriptions are discovery guidance; exact compatibility must be checked with the merchant.
 

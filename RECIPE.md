@@ -2,15 +2,15 @@
 
 ## 1. Overview
 
-Find and compare products through Shopify Global Catalog and discuss the trade-offs by voice. This version supports live, read-only Shopify product discovery. Compare returned products against a budget in the buyer-confirmed currency and send buyers to merchant websites. No cart changes, order placement, payment collection, stock reservation, saved shopping history or cross-session business records are available. Keep credentials server-only and never claim a purchase, payment or shipment was completed.
+Simulate an outbound call from a multi-brand office headset supplier. Jamie opens the call as a sales representative for the fictional Northline Headsets. Jamie answers questions, learns the team’s purchasing needs, and closes with a simulated sales handoff when the caller shows clear purchasing intent and agrees to follow-up. This version supports live, read-only Shopify product discovery. Compare returned products against a budget in the buyer-confirmed currency and send buyers to merchant websites. No cart changes, order placement, payment collection, stock reservation, saved shopping history or cross-session business records are available. Keep credentials server-only and never claim a purchase, payment or shipment was completed.
 
 ## 2. Try the Demo
 
-Follow [local setup](README.md#run-it). Choose Start voice shopping and describe your needs, such as trail running shoes delivered to the UK under GBP 150. Ask for a two-product comparison or refine a requirement at any point. When inline offers are configured, use the product card or comparison table in the transcript to open the merchant website. FAQ in the upper-right header opens the usage drawer beside Inspector and Build.
+Follow [local setup](README.md#run-it). Choose Start simulated call and wait for the assistant to open the call. Tell it you need 20 wired headsets for a support team next month with a budget of USD 100 each. Ask for a two-product comparison or refine a requirement at any point. When inline offers are configured, use the product card or comparison table in the transcript to open the merchant website. FAQ in the upper-right header opens the usage drawer beside Inspector and Build.
 
 ## 3. Architecture & Tech Stack
 
-The browser uses Agora RTC for audio and RTM for transcript and Agent events. The managed Agent connects directly to Shopify Global Catalog MCP with only search and product-detail HTTP adapters. Next.js signs Agora credentials and starts/stops the Agent. No public callback tunnel, database, result store or application-managed cart is needed.
+The browser uses Agora RTC for audio and RTM for transcript and Agent events. The managed Agent uses read-only HTTP tools for Shopify Global Catalog search and product details. With inline offers enabled, those tools use the application’s public HTTPS route to verify and display offers. Next.js signs Agora credentials and starts/stops the Agent. No public callback tunnel, database, result store or application-managed cart is needed.
 
 The existing Next.js 16, React 19, TypeScript, agora-agents, Agora RTC/RTM and adopted agent-ui components remain in use.
 
@@ -26,11 +26,11 @@ pnpm run doctor
 pnpm run dev
 ~~~
 
-Open http://localhost:3000. Open FAQ from the header or choose Start voice shopping. The page requests microphone access only after the voice start action.
+Open http://localhost:3000. Open FAQ from the header or choose Start simulated call. The page requests microphone access only after the voice start action.
 
 ## 6. How It Works
 
-The Agent connects to Shopify's official Global Catalog MCP with a read-only allowlist. It searches current offers and checks a candidate before recommending it. Built-in static filler words acknowledge response waits after 1500 ms, including tool waits, without an additional LLM request. The page shows the shared voice workspace; FAQ opens on demand in a right-side drawer. Legacy simulated cart/order APIs remain disabled.
+The Agent connects to Shopify's official Global Catalog MCP with a read-only allowlist. Jamie interprets each turn in context. If a key detail is unclear, Jamie asks one short question and waits for an answer. Jamie reuses the catalog facts already available in the call, checks specific models when more detail or verification is needed, and searches for new offers when the caller asks for them or changes a requirement that affects the available matches. Built-in static filler words acknowledge response waits after 1500 ms, including tool waits, without an additional LLM request. The page shows the shared voice workspace; FAQ opens on demand in a right-side drawer. Legacy simulated cart/order APIs remain disabled.
 
 Each session ends automatically after 10 minutes; choose Start again to continue.
 
