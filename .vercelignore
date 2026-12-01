@@ -4,6 +4,7 @@ README.md
 .gitignore
 .DS_Store
 node_modules
+.agora-demo-install-time
 *.log
 .env*
 .next*
