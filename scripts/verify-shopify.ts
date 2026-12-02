@@ -5,6 +5,7 @@ import type { AddressInfo } from 'node:net';
 import { NextRequest } from 'next/server';
 import { GET as search } from '../app/api/catalog/search/route';
 import { POST as voiceCatalog } from '../app/api/catalog/voice/route';
+import { isToolEvent, updateToolCalls, type ToolEvent } from '../lib/tool-events';
 import { signShoppingTicket } from '../lib/shopping-tool-delivery';
 import { isShoppingEvent, updateShoppingEvents, type ShoppingEvent } from '../lib/shopping-results';
 import { GET as getProduct } from '../app/api/catalog/product/route';
@@ -228,6 +229,7 @@ async function verifyTranscriptOffers() {
   fakeProduct.variants[0].price.amount = 7999;
   const selected = fakeProduct.variants.map(variant => ({ productId: fakeProduct.id, variantId: variant.id }));
   const published: ShoppingEvent[] = [];
+  const toolEvents: ToolEvent[] = [];
   const originalFetch = globalThis.fetch;
   let failPublish = false;
   let emptySearch = false;
@@ -245,6 +247,10 @@ async function verifyTranscriptOffers() {
     assert.equal(new URL(String(url)).pathname, '/rtm/v2/publish/0123456789abcdef0123456789abcdef/userId/voice-shopping-catalog/channelType/message/channel/shop-test');
     assert.match(new Headers(init?.headers).get('authorization') ?? '', /^agora token=007/);
     const event: unknown = JSON.parse(String(init?.body));
+    if (isToolEvent(event)) {
+      toolEvents.push(event);
+      return Response.json({ error: false, errorCode: 200 });
+    }
     assert.ok(isShoppingEvent(event));
     if (failPublish) return Response.json({ error: true, errorCode: 500 });
     published.push(event);
@@ -258,6 +264,20 @@ async function verifyTranscriptOffers() {
     assert.equal((await call({}, 'invalid')).status, 401);
     const search = await (await call({ action: 'search', query: 'microphones', country: 'US', currency: 'USD', price: { max: 8000 } })).json();
     assert.equal(search.candidates.length, 1);
+    // The LLM must copy searchRef exactly, so it stays short: market, budget and a session-bound signature.
+    assert.match(search.searchRef, /^US-USD-8000-[\w-]{10}$/);
+    // Each tool call publishes the AG-UI start, arguments, end and result events with one toolCallId.
+    assert.deepEqual(toolEvents.map(event => event.type), ['TOOL_CALL_START', 'TOOL_CALL_ARGS', 'TOOL_CALL_END', 'TOOL_CALL_RESULT']);
+    assert.equal(new Set(toolEvents.map(event => event.toolCallId)).size, 1);
+    const [started, args, , finished] = toolEvents;
+    assert.ok(started.type === 'TOOL_CALL_START' && started.toolCallName === 'SearchShopifyProducts' && started.metadata.source === 'app/api/catalog/voice/route.ts');
+    assert.ok(args.type === 'TOOL_CALL_ARGS' && JSON.parse(args.delta).query === 'microphones');
+    assert.ok(finished.type === 'TOOL_CALL_RESULT' && finished.metadata.status === 'complete');
+    assert.deepEqual(JSON.parse(finished.content).offers.map((offer: { productId: string }) => offer.productId), [fakeProduct.id],
+      'Spoken offers carry the productId the detail tool needs.');
+    assert.ok(updateToolCalls([], finished)[0].result, 'A result that arrives first still creates the call.');
+    const tampered = search.searchRef.replace('-8000-', '-9000-');
+    assert.match((await (await call({ action: 'details', searchRef: tampered, selections: [selected[0]] })).json()).error, /latest search/);
     assert.equal(published[0].type, 'shopping.search');
     assert.equal(published[1].type, 'shopping.result', 'Search alone must publish the verified offer.');
     assert.equal(search.offers[0].price, 'USD\u00a079.99');

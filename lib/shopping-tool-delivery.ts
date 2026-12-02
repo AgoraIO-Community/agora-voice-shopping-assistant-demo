@@ -2,6 +2,7 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 import { RtmTokenBuilder } from 'agora-token';
 import { TOKEN_LIFETIME_SECONDS } from './agora';
 import { SHOPPING_PUBLISHER, type ShoppingEvent } from './shopping-results';
+import type { ToolEvent } from './tool-events';
 
 export function shoppingToolOrigin(): string | undefined {
   const origin = process.env.SHOPPING_TOOL_ORIGIN || process.env.VERCEL_ENV === 'production' && process.env.VERCEL_PROJECT_PRODUCTION_URL &&
@@ -37,7 +38,28 @@ export function readShoppingTicket<T>(ticket: string, purpose: Ticket<T>['purpos
   }
 }
 
-export async function publishShoppingEvent(channel: string, event: ShoppingEvent): Promise<boolean> {
+/**
+ * A short search reference the LLM can copy exactly, such as US-USD-20000-Ab12Cd34Ef.
+ * Long signed tokens were copied incorrectly by the LLM in real calls, so the detail tool failed.
+ * The reference encodes only the market and budget; the signature binds it to the session.
+ */
+export function signSearchRef(market: { country: string; currency?: string }, maxPrice: number | undefined, session: string, secret: string): string {
+  const fields = [market.country, market.currency ?? 'ANY', String(maxPrice ?? 0)];
+  const signature = createHmac('sha256', secret).update(['search', session, ...fields].join('|')).digest('base64url').slice(0, 10);
+  return [...fields, signature].join('-');
+}
+
+export function readSearchRef(ref: string, session: string, secret: string): { market: { country: string; currency?: string }; maxPrice?: number } | null {
+  const match = ref.trim().match(/^([A-Z]{2})-([A-Z]{3})-(\d{1,12})-([\w-]{10})$/);
+  if (!match) return null;
+  const [, country, currency, max, signature] = match;
+  const expected = signSearchRef({ country, currency: currency === 'ANY' ? undefined : currency }, Number(max) || undefined, session, secret).slice(-10);
+  const received = Buffer.from(signature);
+  if (received.length !== expected.length || !timingSafeEqual(received, Buffer.from(expected))) return null;
+  return { market: currency === 'ANY' ? { country } : { country, currency }, maxPrice: Number(max) || undefined };
+}
+
+export async function publishShoppingEvent(channel: string, event: ShoppingEvent | ToolEvent): Promise<boolean> {
   const appId = process.env.NEXT_PUBLIC_AGORA_APP_ID;
   const appCertificate = process.env.NEXT_AGORA_APP_CERTIFICATE;
   if (!appId || !appCertificate) return false;
