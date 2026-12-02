@@ -8,7 +8,9 @@ Copied from the actual vendored components and theme in scenario 01 on 2026-10-2
 
 Reused source includes Dialog, Tabs, Button, Alert, Message, Bubble, Tooltip, Empty, Status, VoiceDock, GlassSurface, ConversationPanel, control-light, theme tokens and recipes. The application-owned AgentSignal canvas uses semantic state and measured track amplitude.
 
-Adaptations: scenario-specific content and start actions; real session callbacks, microphone/device selection, live transcript and Inspector. The Tailwind 4/PostCSS configuration follows scenario 01. Typography uses the system fallback; existing UI source attribution and repository licenses remain in place.
+Adaptations: scenario-specific content and start actions; real session callbacks, live transcript and Inspector. The Tailwind 4/PostCSS configuration follows scenario 01. Typography uses the system fallback; existing UI source attribution and repository licenses remain in place.
+
+The tool activity transcript adopts a second registry subset in `ui/` from revision `87f2dd6` of the same repository: foundation tokens and base, Surface, Button, Spinner, Status, SegmentedControl, Field, AgentRun (AgentStep, ToolStep, ApprovalStep), ApprovalRequest, Artifact, the VoiceDock stylesheet and the Liquid Glass theme. components/agent-ui/voice-dock.tsx follows the upstream VoiceDock structure with live session controls. The Liquid Glass theme omits the MiSans `@font-face` imports and font files, so the system fallback applies. See `ui/README.md`. No license audit is claimed.
 
 ## Typography
 

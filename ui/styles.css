@@ -1,0 +1,17 @@
+/* Subset entry for the adopted Agent UI source. Import once from app/globals.css.
+ * Tokens apply only inside [data-ui-theme]; base rules apply only inside .ui-root. */
+@import "./tokens.css";
+@import "./base.css";
+
+@import "./components/surface.css";
+@import "./components/button.css";
+@import "./components/status.css";
+@import "./components/segmented-control.css";
+@import "./components/field.css";
+
+@import "./agent/agent-run.css";
+@import "./agent/approval-request.css";
+@import "./agent/artifact.css";
+@import "./agent/voice-dock.css";
+
+@import "./themes/liquid-glass.css";

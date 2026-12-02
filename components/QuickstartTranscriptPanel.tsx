@@ -5,6 +5,8 @@ import type { VoiceState } from './status';
 import { getScenarioPresentation } from '@/lib/presentation';
 import type { ShoppingEvent } from '@/lib/shopping-results';
 import { shoppingTranscriptContent } from './ShoppingResult';
+import type { ToolCallState } from '@/lib/tool-events';
+import { toolTranscriptContent, type ApprovalHandler } from './ToolActivity';
 
 type TranscriptMessage = {
   turn_id?: string | number;
@@ -19,6 +21,8 @@ type Props = {
   state?: VoiceState;
   hidden?: boolean;
   shoppingEvents?: ShoppingEvent[];
+  toolCalls?: ToolCallState[];
+  onApproval?: ApprovalHandler;
 };
 
 export function QuickstartTranscriptPanel({
@@ -28,6 +32,8 @@ export function QuickstartTranscriptPanel({
   state = 'ready',
   hidden,
   shoppingEvents,
+  toolCalls = [],
+  onApproval,
 }: Props) {
   const transcript = currentInProgressMessage ? [...messageList, currentInProgressMessage] : messageList;
   const messages: PanelMessage[] = transcript.map((message) => ({
@@ -46,7 +52,7 @@ export function QuickstartTranscriptPanel({
       hidden={hidden}
       className="demo-conversation"
       messages={messages}
-      agentRuns={shoppingTranscriptContent(messages, shoppingEvents)}
+      agentRuns={[...toolTranscriptContent(toolCalls, messages, onApproval), ...shoppingTranscriptContent(messages, shoppingEvents)]}
     />
   );
 }

@@ -25,13 +25,24 @@ for (const inline of [false, true]) {
   assert.doesNotMatch(prompt, /When asked to compare two offers, call it for each one/);
   assert.match(prompt, /If they are busy, decline.*close immediately/);
   assert.match(prompt, /concrete office-headset need.*clear buying signal/);
-  assert.match(prompt, /wait for explicit consent/);
-  assert.match(prompt, /After the caller clearly consents.*I have passed your requirements to our sales team/);
+  if (inline) {
+    // Inline offers use the CRM tools: prepare, then an explicit page or spoken answer, then approve or decline.
+    assert.match(prompt, /call LookupProspectAccount once/);
+    assert.match(prompt, /CreateSalesFollowUp with decision prepare/);
+    assert.match(prompt, /starts with Approve: or Decline: comes from those page buttons/);
+    assert.match(prompt, /After approve succeeds, end the simulated call with this line: I have passed your requirements to our sales team/);
+    assert.match(prompt, /explain that this is a simulated call/);
+  } else {
+    assert.match(prompt, /wait for explicit consent/);
+    assert.match(prompt, /After the caller clearly consents.*I have passed your requirements to our sales team/);
+  }
   assert.match(prompt, /Before calling a search tool, check whether the shopper has already given a budget or a useful requirement/);
   assert.match(prompt, /After asking about preferences once, use whatever answer they give/);
   assert.doesNotMatch(prompt, /when the product is clear, search immediately/i);
 }
-assert.match(getScenarioPrompt(undefined, true), /Use SearchShopifyProducts for the default US market/);
+assert.match(getScenarioPrompt(undefined, true), /call SearchShopifyProducts and fill every argument/);
+assert.match(getScenarioPrompt(undefined, true), /even an approximate one such as around 200 dollars each, pass it as maxPrice/);
+assert.doesNotMatch(getScenarioPrompt(undefined, true), /SearchShopifyMarket/);
 assert.match(getScenarioPrompt(), /Apply a stated budget only to offers in the budget currency/);
 assert.doesNotMatch(config.role + config.greeting, /microphones|cameras|electronics/);
 assert.doesNotMatch(getScenarioPrompt(), /Agora Mini Mic|Agora Studio Mic|Agora Desk Camera/);

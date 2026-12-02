@@ -40,12 +40,22 @@ async function main() {
     assert.equal(body.params.arguments.catalog.context.address_country, '{{args.country}}');
   }
   const inline = getScenarioTools({ origin: 'https://example.com', ticket: 'test-ticket' });
-  assert.deepEqual(inline.map(tool => tool.function.name), ['SearchShopifyProducts', 'SearchShopifyMarket', 'GetShopifyProduct']);
-  const defaultSearch = inline[0];
-  assert.deepEqual(defaultSearch.function.parameters?.required, ['query', 'offerCount']);
-  assert.deepEqual(defaultSearch.server.body, {
-    action: 'search', query: '{{args.query}}', country: 'US', offerCount: '{{args.offerCount}}',
+  assert.deepEqual(inline.map(tool => tool.function.name), ['SearchShopifyProducts', 'GetShopifyProduct', 'LookupProspectAccount', 'CreateSalesFollowUp']);
+  const [search, details, account, followUp] = inline;
+  // One search tool with every market argument required, so a budget cannot select an unfiltered search.
+  assert.deepEqual(search.function.parameters?.required, ['query', 'country', 'currency', 'maxPrice', 'offerCount']);
+  assert.deepEqual(search.server.body, {
+    action: 'search', tool: 'SearchShopifyProducts', query: '{{args.query}}', country: '{{args.country}}',
+    currency: '{{args.currency}}', maxPrice: '{{args.maxPrice}}', offerCount: '{{args.offerCount}}',
   });
+  assert.equal(search.server.url, 'https://example.com/api/catalog/voice');
+  assert.equal(details.server.url, 'https://example.com/api/catalog/voice');
+  // CRM tools call the repository's own route.
+  for (const tool of [account, followUp]) {
+    assert.equal(tool.server.url, 'https://example.com/api/crm');
+    assert.match(tool.function.description ?? '', /^CRM\./);
+  }
+  assert.deepEqual(followUp.function.parameters?.properties?.decision, { type: 'string', enum: ['prepare', 'approve', 'decline'] });
 
   const landing = fs.readFileSync('components/LandingPage.tsx', 'utf8');
   assert.doesNotMatch(landing, /api\/scenarios|shopping_session_id|event_session_id|followUpApi|useShopping|useFollowUps/);

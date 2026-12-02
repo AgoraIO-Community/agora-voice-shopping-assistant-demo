@@ -15,6 +15,8 @@ import {
   AgoraVoiceAI,
   AgoraVoiceAIEvents,
   AgentState,
+  ChatMessagePriority,
+  ChatMessageType,
   MessageSalStatus,
   TranscriptHelperMode,
   type TranscriptHelperItem,
@@ -30,7 +32,6 @@ import {
   normalizeTimestampMs,
   normalizeTranscript,
 } from '@/lib/conversation';
-import { MicrophoneSelector } from './MicrophoneSelector';
 import {
   getConversationIssueSeverity,
   type ConnectionIssue,
@@ -49,6 +50,7 @@ import {
   type TurnMeasurement,
 } from '@/lib/inspection';
 import { QuickstartTranscriptPanel } from './QuickstartTranscriptPanel';
+import type { ApprovalHandler } from './ToolActivity';
 import type { ConversationComponentProps } from '@/types/conversation';
 
 // Cap the displayed issues list to avoid overwhelming the UI during a cascade of errors.
@@ -100,6 +102,7 @@ export default function ConversationComponent({
   agoraData,
   rtmClient,
   shoppingEvents,
+  toolCalls,
   onTokenWillExpire,
   onEndConversation,
   onBuild,
@@ -113,7 +116,6 @@ export default function ConversationComponent({
   const client = useRTCClient();
   const remoteUsers = useRemoteUsers();
   const [isEnabled, setIsEnabled] = useState(true);
-  const [conversationOpen, setConversationOpen] = useState(true);
   const [micPending, setMicPending] = useState(false);
   const [isAgentConnected, setIsAgentConnected] = useState(false);
   const [isConnectionDetailsOpen, setIsConnectionDetailsOpen] = useState(false);
@@ -410,6 +412,21 @@ export default function ConversationComponent({
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isReady, joinSuccess]);
+
+  // Approval buttons answer a pending CRM follow-up by sending the caller's decision
+  // to the Agent as a text turn, the same as saying it. The Agent then calls the tool again.
+  const handleApproval = useCallback<ApprovalHandler>(async (_approval, answer) => {
+    const ai = AgoraVoiceAI.getInstance();
+    if (!ai) throw new Error('The conversation is not ready.');
+    await ai.sendText(agentUID, {
+      messageType: ChatMessageType.TEXT,
+      priority: ChatMessagePriority.INTERRUPTED,
+      responseInterruptable: true,
+      text: answer === 'approve'
+        ? 'Approve: pass my requirements to Northline sales.'
+        : 'Decline: do not pass my requirements to sales.',
+    });
+  }, [agentUID]);
 
   // Raw RTM parsing is kept as a fallback for signaling-level errors and SAL status.
   useEffect(() => {
@@ -721,19 +738,12 @@ export default function ConversationComponent({
           <QuickstartTranscriptPanel
             messageList={messageList}
             shoppingEvents={shoppingEvents}
+            toolCalls={toolCalls}
+            onApproval={handleApproval}
             currentInProgressMessage={currentInProgressMessage}
             agentUID={agentUID}
             state={voiceState}
-            hidden={!conversationOpen}
           />
-          {!conversationOpen ? (
-            <div className="demo-hidden-transcript">
-              <p>Transcript is hidden.</p>
-              <button type="button" onClick={() => setConversationOpen(true)}>
-                Show conversation
-              </button>
-            </div>
-          ) : null}
         </>
       }
       audio={
@@ -750,15 +760,9 @@ export default function ConversationComponent({
           disabled={!localMicrophoneTrack}
           ending={ending}
           micPending={micPending}
-          conversationOpen={conversationOpen}
-          conversationId="scenario-transcript"
           onToggleVoice={handleMicToggle}
           onEnd={handleEndConversation}
           onBuild={onBuild}
-          onToggleConversation={() => setConversationOpen((open) => !open)}
-          devices={
-            <MicrophoneSelector localMicrophoneTrack={localMicrophoneTrack} />
-          }
         />
       }
     />
