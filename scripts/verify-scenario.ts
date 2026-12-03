@@ -25,6 +25,9 @@ for (const inline of [false, true]) {
   assert.doesNotMatch(prompt, /When asked to compare two offers, call it for each one/);
   assert.match(prompt, /If they are busy, decline.*close immediately/);
   assert.match(prompt, /concrete office-headset need.*clear buying signal/);
+  assert.match(prompt, /Before asking for consent, recap[^\n]+model[^\n]+quantity[^\n]+budget[^\n]+currency[^\n]+timing[^\n]+quote/i);
+  assert.match(prompt, /unclear which model[^\n]+clarify[^\n]+before asking/i);
+  assert.match(prompt, /corrects a detail[^\n]+updated recap[^\n]+ask for consent again/i);
   assert.match(prompt, /wait for explicit consent/);
   assert.match(prompt, /After the caller clearly consents.*I have passed your requirements to our sales team/);
   assert.match(prompt, /Before calling a search tool, check whether the shopper has already given a budget or a useful requirement/);

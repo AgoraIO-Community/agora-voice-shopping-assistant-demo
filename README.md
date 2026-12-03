@@ -108,7 +108,7 @@ The maintained Community demo uses GitHub Actions for production deployment afte
 1. **Start the simulated call.** Allow microphone access and wait for the assistant to introduce itself.
 2. **Describe your needs.** Tell the office headset supplier about your team, budget, quantity or purchase timeline.
 3. **Ask questions and compare.** Jamie uses the offers already discussed when they answer your question, checks missing model details as needed, and asks a short clarification if an important detail is unclear.
-4. **Choose whether to follow up.** When there is a clear buying intent and you agree to a sales follow-up, the assistant ends the role-play with a simulated handoff. Use **End session** to disconnect.
+4. **Choose whether to follow up.** When you show clear buying intent, the assistant recaps your requirements and asks whether you want sales to follow up. It ends the role-play with a simulated handoff after you agree. Use **End session** to disconnect.
 
 ### Architecture
 
