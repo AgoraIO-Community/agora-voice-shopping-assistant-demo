@@ -3,7 +3,7 @@
 import { Fragment, useEffect, useState } from 'react';
 import { AgentRun, AgentStep, ApprovalStep, ToolStep, type StepStatus } from '@/ui';
 import { getScenarioPresentation } from '@/lib/presentation';
-import { approvalDecisions, type ToolApproval, type ToolCallState } from '@/lib/tool-events';
+import { approvalDecisions, type ApprovalStatus, type ToolApproval, type ToolCallState } from '@/lib/tool-events';
 import { formatDuration, groupToolRuns, toolRunStatus, toolRunSummary, type AnchorMessage, type ToolRun } from '@/lib/tool-runs';
 
 export type ApprovalAnswer = 'approve' | 'decline';
@@ -50,19 +50,22 @@ function ToolLabel({ call }: { call: ToolCallState }) {
 function ApprovalView({ approval, requestCallId, decision, onDecision }: {
   approval: ToolApproval;
   requestCallId: string;
-  decision: ToolApproval['decision'];
+  decision: ApprovalStatus;
   onDecision?: ApprovalHandler;
 }) {
   const [submitting, setSubmitting] = useState<ApprovalAnswer | null>(null);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
-    if (submitting !== 'approve' || decision !== 'requested') return;
+    if (approval.decisionTicket || submitting !== 'approve' || decision !== 'requested') return;
     const timer = window.setTimeout(() => {
       setSubmitting(null);
       setError('Still waiting for the assistant. You can try again or say your answer.');
     }, 12_000);
     return () => window.clearTimeout(timer);
-  }, [decision, submitting]);
+  }, [approval.decisionTicket, decision, submitting]);
+  if (decision === 'superseded') {
+    return <AgentStep status="cancelled" summary="Replaced by an updated follow-up" description={approval.description} />;
+  }
   if (!onDecision && decision === 'requested') {
     return <AgentStep status="cancelled" summary="The follow-up was not answered before the call ended" description={approval.description} />;
   }
@@ -94,7 +97,7 @@ function ApprovalView({ approval, requestCallId, decision, onDecision }: {
 
 function ToolRunView({ run, decisions, onDecision }: {
   run: ToolRun;
-  decisions: Map<string, ToolApproval['decision']>;
+  decisions: Map<string, ApprovalStatus>;
   onDecision?: ApprovalHandler;
 }) {
   const status = toolRunStatus(run.calls, decisions);
@@ -118,7 +121,7 @@ function ToolRunView({ run, decisions, onDecision }: {
                 duration={call.result ? formatDuration(call.result.durationMs) : undefined}
                 details={<ToolDetails call={call} />}
               />
-              {approval?.decision === 'requested' ? (
+              {approval?.decision === 'requested' && !(onDecision && decisions.get(approval.id) === 'requested') ? (
                 <ApprovalView approval={approval} requestCallId={call.id} decision={decisions.get(approval.id) ?? 'requested'} onDecision={onDecision} />
               ) : null}
             </Fragment>
@@ -126,6 +129,21 @@ function ToolRunView({ run, decisions, onDecision }: {
         })}
       </AgentRun>
     </div>
+  );
+}
+
+export function PendingFollowUp({ calls = [], onDecision }: { calls?: ToolCallState[]; onDecision: ApprovalHandler }) {
+  const decisions = approvalDecisions(calls);
+  const call = calls.find(call => {
+    const approval = call.result?.approval;
+    return approval?.decision === 'requested' && decisions.get(approval.id) === 'requested';
+  });
+  const approval = call?.result?.approval;
+  if (!call || !approval) return null;
+  return (
+    <section className="ui-root demo-pending-follow-up" aria-label="Pending sales follow-up">
+      <ApprovalView key={approval.id} approval={approval} decision="requested" requestCallId={call.id} onDecision={onDecision} />
+    </section>
   );
 }
 

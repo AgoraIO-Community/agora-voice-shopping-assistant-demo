@@ -23,6 +23,7 @@ export type FollowUpRequest = {
   shortlist: string;
   seats: number;
   budget: string;
+  budgetScope?: 'per_headset' | 'team';
   timing: string;
   followUpRef: string;
 };
@@ -42,7 +43,8 @@ export function parseFollowUpRequest(input: Record<string, unknown>): FollowUpRe
     requirements: clean(input.requirements),
     shortlist: clean(input.shortlist),
     seats: Number.isSafeInteger(seats) && seats > 0 && seats <= 100_000 ? seats : 0,
-    budget: clean(input.budget, 80),
+    budget: input.budgetScope === 'cleared' ? '' : clean(input.budget, 80),
+    budgetScope: input.budgetScope === 'per_headset' || input.budgetScope === 'team' ? input.budgetScope : undefined,
     timing: clean(input.timing, 80),
     followUpRef: clean(input.followUpRef, 4096),
   };
@@ -52,11 +54,13 @@ export function parseFollowUpRequest(input: Record<string, unknown>): FollowUpRe
 }
 
 function describe(draft: FollowUpDraft) {
+  const budgetLabels = { per_headset: 'Budget per headset: ', team: 'Team budget: ' };
+  const budgetLabel = draft.budgetScope ? budgetLabels[draft.budgetScope] : 'Budget: ';
   return [
-    draft.seats ? draft.seats + ' headsets' : '',
+    draft.seats ? draft.seats + ' headsets' : 'Quantity not specified',
     draft.requirements,
     draft.shortlist ? 'Shortlist: ' + draft.shortlist : '',
-    draft.budget ? 'Budget: ' + draft.budget : '',
+    draft.budget ? budgetLabel + draft.budget : 'Budget: not specified',
     draft.timing ? 'Timing: ' + draft.timing : '',
   ].filter(Boolean).join(' · ');
 }
@@ -104,7 +108,7 @@ export function handleFollowUp(request: FollowUpRequest, session: string, secret
   if (request.decision === 'prepare') {
     const draft: FollowUpDraft = {
       id: randomBytes(4).toString('hex'), session, requirements: request.requirements, shortlist: request.shortlist,
-      seats: request.seats, budget: request.budget, timing: request.timing,
+      seats: request.seats, budget: request.budget, budgetScope: request.budgetScope, timing: request.timing,
     };
     return {
       body: {

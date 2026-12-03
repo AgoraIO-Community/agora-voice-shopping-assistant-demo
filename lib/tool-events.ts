@@ -14,6 +14,7 @@ export type ToolApproval = {
   title: string;
   description: string;
   consequence: string;
+  decisionTicket?: string;
 };
 
 export type ToolCallMetadata = {
@@ -97,8 +98,8 @@ export type ToolCallState = {
   startedAt: number;
   args: string;
   ended: boolean;
-  /** The page successfully sent a decline for this request. */
-  callerDeclined?: boolean;
+  /** Decision acknowledged for this request in the browser. */
+  callerDecision?: 'approved' | 'rejected';
   result?: {
     content: string;
     status: 'complete' | 'error';
@@ -140,16 +141,17 @@ export function updateToolCalls(calls: ToolCallState[], event: ToolEvent): ToolC
   return updated.sort((a, b) => a.startedAt - b.startedAt);
 }
 
-export function recordCallerDecline(calls: ToolCallState[], requestCallId: string): ToolCallState[] {
+export function recordCallerDecision(calls: ToolCallState[], requestCallId: string, decision: 'approved' | 'rejected'): ToolCallState[] {
   return calls.map(call =>
-    call.id === requestCallId && call.result?.approval?.decision === 'requested' && !call.callerDeclined
-      ? { ...call, callerDeclined: true }
+    call.id === requestCallId && call.result?.approval?.decision === 'requested' && !call.callerDecision
+      ? { ...call, callerDecision: decision }
       : call);
 }
 
-/** Resolve CRM results first, then apply delivered caller declines to any pending requests. */
-export function approvalDecisions(calls: ToolCallState[]): Map<string, ToolApproval['decision']> {
-  const decisions = new Map<string, ToolApproval['decision']>();
+export type ApprovalStatus = ToolApproval['decision'] | 'superseded';
+
+export function approvalDecisions(calls: ToolCallState[]): Map<string, ApprovalStatus> {
+  const decisions = new Map<string, ApprovalStatus>();
   for (const call of calls) {
     const approval = call.result?.approval;
     if (!approval) continue;
@@ -158,9 +160,13 @@ export function approvalDecisions(calls: ToolCallState[]): Map<string, ToolAppro
   }
   for (const call of calls) {
     const approval = call.result?.approval;
-    if (call.callerDeclined && approval && decisions.get(approval.id) === 'requested') {
-      decisions.set(approval.id, 'rejected');
+    if (call.callerDecision && approval && decisions.get(approval.id) === 'requested') {
+      decisions.set(approval.id, call.callerDecision);
     }
+  }
+  const latest = calls.findLast(call => call.result?.approval?.decision === 'requested')?.result?.approval?.id;
+  for (const [id, status] of decisions) {
+    if (id !== latest && status === 'requested') decisions.set(id, 'superseded');
   }
   return decisions;
 }

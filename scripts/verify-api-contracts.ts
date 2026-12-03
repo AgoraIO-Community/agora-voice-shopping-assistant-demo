@@ -180,8 +180,16 @@ async function verifyInviteAgentSuccess() {
       'POST /api/invite-agent should pass the requested channel to createSession',
     );
     assert(
-      sessionConfig.agentUid === '123456',
-      'POST /api/invite-agent should use the shared default agent UID',
+      typeof body.agent_uid === 'string' && body.agent_uid === sessionConfig.agentUid,
+      'The browser must receive the agent UID used for the session',
+    );
+    const second = await inviteAgent(new NextRequest(request.url, {
+      method: 'POST', body: JSON.stringify({ requester_id: '4322', channel_name: 'other-channel' }),
+    }));
+    const secondBody = await getJson(second);
+    assert(
+      second.status === 200 && secondBody.agent_uid !== body.agent_uid,
+      'Concurrent agents need distinct RTM user IDs even in separate RTC channels',
     );
     assert(
       JSON.stringify(sessionConfig.remoteUids) ===

@@ -52,7 +52,7 @@ import {
 } from '@/lib/inspection';
 import { QuickstartTranscriptPanel } from './QuickstartTranscriptPanel';
 import { MicrophoneSelector } from './MicrophoneSelector';
-import type { ApprovalHandler } from './ToolActivity';
+import { PendingFollowUp, type ApprovalHandler } from './ToolActivity';
 import type { ConversationComponentProps } from '@/types/conversation';
 
 // Cap the displayed issues list to avoid overwhelming the UI during a cascade of errors.
@@ -105,7 +105,7 @@ export default function ConversationComponent({
   rtmClient,
   shoppingEvents,
   toolCalls,
-  onDeclineDelivered,
+  onDecisionConfirmed,
   onTokenWillExpire,
   onEndConversation,
   onBuild,
@@ -127,7 +127,7 @@ export default function ConversationComponent({
   // Tracks granular RTC connection state for the status dot.
   // Agora states: DISCONNECTED | CONNECTING | CONNECTED | DISCONNECTING | RECONNECTING
   const [connectionState, setConnectionState] = useState<string>('CONNECTING');
-  const agentUID = String(DEFAULT_AGENT_UID);
+  const agentUID = agoraData.agentUid ?? String(DEFAULT_AGENT_UID);
   const [joinedUID, setJoinedUID] = useState<UID>(0);
 
   // Transcript + agent state — managed with AgoraVoiceAI (see effect below).
@@ -424,9 +424,27 @@ export default function ConversationComponent({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isReady, joinSuccess]);
 
-  // A delivered refusal resolves the caller's choice even when the Agent simply says goodbye.
+  // Record a button decision with the CRM before asking the Agent to acknowledge it.
   const handleApproval = useCallback<ApprovalHandler>(async (approval, answer, requestCallId) => {
     const ai = AgoraVoiceAI.getInstance();
+    if (approval.decisionTicket) {
+      const response = await fetch('/api/crm', {
+        method: 'POST',
+        headers: { Authorization: 'Bearer ' + approval.decisionTicket, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ decision: answer }),
+      });
+      const result = await response.json();
+      if (!response.ok || result.status !== (answer === 'approve' ? 'created' : 'declined')) {
+        throw new Error('The CRM could not confirm this decision.');
+      }
+      onDecisionConfirmed(requestCallId, answer === 'approve' ? 'approved' : 'rejected');
+      void ai?.sendText(agentUID, {
+        messageType: ChatMessageType.TEXT, priority: ChatMessagePriority.INTERRUPTED,
+        responseInterruptable: true, text: followUpButtonMessage(approval.id, answer, true),
+      }).catch(() => pushEvent('error', 'Voice acknowledgment unavailable', 'The CRM recorded your decision.'));
+      return;
+    }
+    // A pending request from an older tool deployment only supports a toolkit reply.
     if (!ai) throw new Error('The conversation is not ready.');
     await ai.sendText(agentUID, {
       messageType: ChatMessageType.TEXT,
@@ -434,8 +452,8 @@ export default function ConversationComponent({
       responseInterruptable: true,
       text: followUpButtonMessage(approval.id, answer),
     });
-    if (answer === 'decline') onDeclineDelivered(requestCallId);
-  }, [agentUID, onDeclineDelivered]);
+    if (answer === 'decline') onDecisionConfirmed(requestCallId, 'rejected');
+  }, [agentUID, onDecisionConfirmed, pushEvent]);
 
   // Raw RTM parsing is kept as a fallback for signaling-level errors and SAL status.
   useEffect(() => {
@@ -742,6 +760,7 @@ export default function ConversationComponent({
           />
         </div>
       }
+      pendingApproval={<PendingFollowUp calls={toolCalls} onDecision={handleApproval} />}
       transcriptPanel={
         <>
           <QuickstartTranscriptPanel

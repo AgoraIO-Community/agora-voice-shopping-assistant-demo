@@ -30,7 +30,7 @@ import { FeedbackDrawer, PostCallFeedback } from './DemoFeedback';
 import { isShoppingEvent, SHOPPING_PUBLISHER, updateShoppingEvents, type ShoppingEvent } from '@/lib/shopping-results';
 import { shoppingTranscriptContent } from './ShoppingResult';
 import { toolTranscriptContent } from './ToolActivity';
-import { isToolEvent, recordCallerDecline, updateToolCalls, type ToolCallState } from '@/lib/tool-events';
+import { isToolEvent, recordCallerDecision, updateToolCalls, type ToolCallState } from '@/lib/tool-events';
 
 // Dynamically import the ConversationComponent with ssr disabled
 const ConversationComponent = dynamic(() => import('./ConversationComponent'), {
@@ -106,8 +106,8 @@ export default function LandingPage() {
   const [rtmClient, setRtmClient] = useState<RTMClient | null>(null);
   const [shoppingEvents, setShoppingEvents] = useState<ShoppingEvent[]>([]);
   const [toolCalls, setToolCalls] = useState<ToolCallState[]>([]);
-  const handleDeclineDelivered = useCallback((requestCallId: string) => {
-    setToolCalls(calls => recordCallerDecline(calls, requestCallId));
+  const handleDecisionConfirmed = useCallback((requestCallId: string, decision: 'approved' | 'rejected') => {
+    setToolCalls(calls => recordCallerDecision(calls, requestCallId, decision));
   }, []);
   const shoppingChannel = agoraData?.channel;
   useEffect(() => {
@@ -212,6 +212,7 @@ export default function LandingPage() {
       setAgoraData({
         ...responseData,
         agentId: agentData?.agent_id,
+        agentUid: agentData?.agent_uid,
         startedAt: Date.now(),
       });
       setShowConversation(true);
@@ -440,7 +441,7 @@ export default function LandingPage() {
                   rtmClient={rtmClient}
                   shoppingEvents={shoppingEvents}
                   toolCalls={toolCalls}
-                  onDeclineDelivered={handleDeclineDelivered}
+                  onDecisionConfirmed={handleDecisionConfirmed}
                   onTokenWillExpire={handleTokenWillExpire}
                   onEndConversation={handleEndConversation}
                   onBuild={openBuild}

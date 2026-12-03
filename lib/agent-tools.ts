@@ -119,7 +119,7 @@ function getShoppingTools({ origin, ticket }: { origin: string; ticket: string }
       type: 'function',
       function: {
         name: 'LookupProspectAccount',
-        description: 'CRM. Load the account record of the company you are calling. Call it once, right after the caller agrees to talk.',
+        description: 'CRM. Load account context for a buyer seeking help choosing products. Skip this lookup when their buying decision is made.',
         parameters: { type: 'object', additionalProperties: false, properties: {}, required: [] },
       },
       server: { ...crm, body: { action: 'account', tool: 'LookupProspectAccount' } },
@@ -128,24 +128,26 @@ function getShoppingTools({ origin, ticket }: { origin: string; ticket: string }
       type: 'function',
       function: {
         name: 'CreateSalesFollowUp',
-        description: 'CRM. Prepare a purchase-requirements summary for a simulated sales follow-up. First call with decision prepare and the requirements. Ask the caller whether to pass the requirements to sales for follow-up. After they answer, call again with decision approve or decline and the returned followUpRef.',
+        description: 'CRM. Prepare a purchase-requirements summary for a simulated sales follow-up. Call prepare immediately for a direct handoff request, or proactively to offer follow-up on a concrete purchase plan. If the buyer wants a comparison first, use its verified results in the draft. Leave unspecified fields open. Ask the caller whether to pass the requirements to sales for follow-up. After a spoken decision, call again with decision approve or decline and the returned followUpRef.',
         parameters: {
           type: 'object', additionalProperties: false,
           properties: {
             decision: { type: 'string', enum: ['prepare', 'approve', 'decline'] },
-            requirements: { type: 'string', maxLength: 240, description: 'One-sentence summary of the use and must-have features. Use an empty string after prepare.' },
-            shortlist: { type: 'string', maxLength: 240, description: 'Models discussed, or an empty string.' },
-            seats: { type: 'integer', description: 'Approximate headset count, or 0 when unknown.' },
-            budget: { type: 'string', maxLength: 80, description: 'Copy the caller’s latest explicit budget wording, including per-item or team scope. Leave empty if no clear budget was stated. Do not use an offer price or a search filter.' },
+            requirements: { type: 'string', maxLength: 240, description: 'Intended use and buyer-stated features only. Put quantity, budget, models and timing in their separate fields. Use an empty string after prepare.' },
+            shortlist: { type: 'string', maxLength: 240, description: 'Only models the buyer selected, using their catalog names, or an empty string.' },
+            seats: { type: 'integer', description: 'Latest quantity stated by the buyer, or 0 when unknown.' },
+            searchRef: { type: 'string', description: 'When preparing a quote from catalog offers, copy the exact searchRef from those offers. The CRM can reuse the verified per-item limit. Empty for a direct quote without a search or after prepare.' },
+            budget: { type: 'string', maxLength: 80, description: 'Quote a new or changed spending limit in the buyer’s words, including its qualifier. For the same per-item cap as the search, send the searchRef and leave budget empty. Leave empty when the buyer has no budget. Never copy a listing price, convert units or multiply by quantity.' },
+            budgetScope: { type: 'string', enum: ['per_headset', 'team', 'unspecified', 'cleared'], description: 'Scope of the buyer’s latest spending limit. Use cleared if the buyer withdrew the limit or says the search cap does not apply to the quote. Use unspecified for an unknown scope or after prepare.' },
             timing: { type: 'string', maxLength: 80, description: 'Purchase timing as stated by the caller, or an empty string.' },
             followUpRef: { type: 'string', description: 'Empty for prepare. Otherwise the exact followUpRef returned by prepare, for example FU-1a2b3c4d-Ab12Cd34Ef.' },
           },
-          required: ['decision', 'requirements', 'shortlist', 'seats', 'budget', 'timing', 'followUpRef'],
+          required: ['decision', 'requirements', 'shortlist', 'seats', 'searchRef', 'budget', 'budgetScope', 'timing', 'followUpRef'],
         },
       },
       server: {
         ...crm,
-        body: { action: 'follow_up', tool: 'CreateSalesFollowUp', decision: '{{args.decision}}', requirements: '{{args.requirements}}', shortlist: '{{args.shortlist}}', seats: '{{args.seats}}', budget: '{{args.budget}}', timing: '{{args.timing}}', followUpRef: '{{args.followUpRef}}' },
+        body: { action: 'follow_up', tool: 'CreateSalesFollowUp', decision: '{{args.decision}}', requirements: '{{args.requirements}}', shortlist: '{{args.shortlist}}', seats: '{{args.seats}}', searchRef: '{{args.searchRef}}', budget: '{{args.budget}}', budgetScope: '{{args.budgetScope}}', timing: '{{args.timing}}', followUpRef: '{{args.followUpRef}}' },
       },
     },
   ];

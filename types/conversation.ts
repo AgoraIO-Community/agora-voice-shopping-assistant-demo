@@ -10,6 +10,7 @@ export interface AgoraTokenData {
   uid: string;
   channel: string;
   agentId?: string;
+  agentUid?: string;
   startedAt?: number;
 }
 
@@ -23,6 +24,7 @@ export interface StopConversationRequest {
 }
 
 export interface AgentResponse {
+  agent_uid: string;
   agent_id: string;
   create_ts: number;
   state: string;
@@ -36,7 +38,7 @@ export interface AgoraRenewalTokens {
 export interface ConversationComponentProps {
   shoppingEvents?: ShoppingEvent[];
   toolCalls?: ToolCallState[];
-  onDeclineDelivered: (requestCallId: string) => void;
+  onDecisionConfirmed: (requestCallId: string, decision: 'approved' | 'rejected') => void;
   agoraData: AgoraTokenData;
   rtmClient: RTMClient;
   onTokenWillExpire: (uid: string) => Promise<AgoraRenewalTokens>;

@@ -41,11 +41,11 @@ export function toMessageListItem(
   };
 }
 
-export function followUpButtonMessage(id: string, answer: 'approve' | 'decline'): string {
-  return `[Follow-up button ${id}] ${answer === 'approve' ? 'Approve' : 'Decline'}.`;
+export function followUpButtonMessage(id: string, answer: 'approve' | 'decline', recorded = false): string {
+  return `[Follow-up ${recorded ? 'recorded' : 'button'} ${id}] ${answer === 'approve' ? 'Approve' : 'Decline'}.`;
 }
 
-const followUpButtonEcho = /^\[Follow-up button [a-f0-9]{8}\] (?:Approve|Decline)\.$/i;
+const followUpButtonEcho = /^\[Follow-up (?:recorded|button) [a-f0-9]{8}\] (?:Approve|Decline)\.$/i;
 // Match a pair of list markers together so model numbers and decimal prices stay intact.
 const comparisonListMarkers = /(^|:[ \t]*|\r?\n[ \t]*)1[.)][ \t]+([\s\S]+?)([.!?]|\r?\n)[ \t]*2[.)][ \t]+(?=\S)/g;
 

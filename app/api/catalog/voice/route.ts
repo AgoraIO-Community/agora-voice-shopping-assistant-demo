@@ -38,17 +38,20 @@ function spokenOffer(offer: ShoppingOffer, productId: string) {
 type ShownOffer = VerifiedOffer & { productId: string };
 
 async function showOffers(channel: string, search: Search, lookupAt: number, details: ShownOffer[]) {
+  const perItemPriceLimit = search.maxPrice !== undefined && search.market.currency
+    ? formatCatalogPrice({ amount: search.maxPrice, currency: search.market.currency })
+    : null;
   if (!details.length) {
     const message = 'No matching offers could be verified. Try refining your search.';
     await publishShoppingEvent(channel, { type: 'shopping.notice', search: search.version, lookupAt, message });
-    return { offers: [], published: false, message };
+    return { offers: [], published: false, message, perItemPriceLimit };
   }
   const offers = details.map(({ offer }) => offer) as ShoppingResult['offers'];
   const result: ShoppingResult = {
     type: 'shopping.result', search: search.version, lookupAt, checkedAt: Date.now(), market: search.market, offers,
   };
   const published = await publishShoppingEvent(channel, result);
-  return { offers: details.map(({ offer, productId }) => spokenOffer(offer, productId)), published };
+  return { offers: details.map(({ offer, productId }) => spokenOffer(offer, productId)), published, perItemPriceLimit };
 }
 
 function candidatesFromSearch(products: CatalogProduct[], market: CatalogMarket, maxPrice?: number) {
@@ -168,7 +171,7 @@ async function runCatalogTool(
         getShopifyOffer(productId, variantId, search.market, search.maxPrice)));
       const displayed = await showOffers(session.channel, search, lookupAt,
         verified.map((offer, index) => ({ ...offer, productId: selections[index].productId })));
-      return { body: displayed, status: 'complete', summary: shownSummary(displayed.offers.length, search.market) };
+      return { body: { ...displayed, searchRef: input.searchRef }, status: 'complete', summary: shownSummary(displayed.offers.length, search.market) };
     }
 
     return { body: { error: 'Unknown shopping tool action.' }, status: 'error', summary: 'Unknown shopping tool action.' };

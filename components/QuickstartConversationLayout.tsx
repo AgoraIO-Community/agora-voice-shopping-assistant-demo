@@ -5,12 +5,14 @@ export function QuickstartConversationLayout({
   statusPanel,
   transcriptPanel,
   controls,
+  pendingApproval,
   audio,
   feedback,
 }: {
   statusPanel: ReactNode;
   transcriptPanel: ReactNode;
   controls: ReactNode;
+  pendingApproval?: ReactNode;
   audio: ReactNode;
   feedback?: ReactNode;
 }) {
@@ -24,6 +26,7 @@ export function QuickstartConversationLayout({
       </div>
       <div className="demo-session-feedback">{feedback}</div>
       <div className="demo-transcript-host">{transcriptPanel}</div>
+      {pendingApproval}
       <div className="demo-dock-host">{controls}</div>
       {audio}
     </section>

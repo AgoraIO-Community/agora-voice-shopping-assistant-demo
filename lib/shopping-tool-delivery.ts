@@ -15,7 +15,7 @@ export function shoppingToolOrigin(): string | undefined {
   return url.origin;
 }
 
-type Ticket<T> = { purpose: 'session' | 'search'; expiresAt: number; data: T };
+type Ticket<T> = { purpose: 'session' | 'search' | 'decision'; expiresAt: number; data: T };
 
 export function signShoppingTicket<T>(purpose: Ticket<T>['purpose'], data: T, secret: string): string {
   const body = Buffer.from(JSON.stringify({

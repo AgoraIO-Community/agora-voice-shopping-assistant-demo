@@ -287,6 +287,7 @@ async function verifyTranscriptOffers() {
     await new Promise(resolve => setTimeout(resolve, 1));
     const result = await detail(selected);
     assert.equal(result.published, true);
+    assert.equal(result.searchRef, search.searchRef);
     assert.deepEqual(result.offers.map((offer: { variantId: string }) => offer.variantId), selected.map(offer => offer.variantId));
     assert.equal(result.offers[0].price, 'USD\u00a079.99', 'Use the selected offer rather than the cheapest sibling variant.');
     const compared = published[2] as Extract<ShoppingEvent, { type: 'shopping.result' }>;
@@ -321,6 +322,7 @@ async function verifyTranscriptOffers() {
     assert.equal(defaults.published, true);
 
     voiceMarket = { country: 'CA' };
+    assert.equal(defaults.perItemPriceLimit, null);
     const moved = await (await call({ action: 'search', query: 'microphones', country: 'CA', currency: 'ANY', maxPrice: 0 })).json();
     assert.deepEqual(moved.market, { country: 'CA' });
     assert.equal(moved.published, true);
@@ -328,6 +330,21 @@ async function verifyTranscriptOffers() {
     voiceMarket = { country: 'US', currency: 'USD' };
     fakeProduct.variants[0].price.currency = 'USD';
     const budgeted = await (await call({ action: 'search', query: 'microphones', currency: 'ANY', maxPrice: 8000 })).json();
+    const { POST: crm } = await import('../app/api/crm/route');
+    const prepare = async (searchRef: string, budget = '', budgetScope = 'unspecified') => {
+      const response = await crm(new Request('http://localhost/api/crm', {
+        method: 'POST', headers: { Authorization: 'Bearer ' + ticket },
+        body: JSON.stringify({ action: 'follow_up', decision: 'prepare', requirements: 'Team equipment',
+          searchRef, budget, budgetScope }),
+      }));
+      return response.json();
+    };
+    assert.match((await prepare(budgeted.searchRef)).summary, /Budget per headset: USD\s80\.00/);
+    assert.match((await prepare(budgeted.searchRef, 'GBP 475 for the team', 'team')).summary, /Team budget: GBP 475 for the team/);
+    assert.match((await prepare(defaults.searchRef)).summary, /Budget: not specified/);
+    assert.match((await prepare(budgeted.searchRef, '', 'cleared')).summary, /Budget: not specified/);
+    assert.match((await prepare(tampered)).error, /exact searchRef/);
+    assert.equal(budgeted.perItemPriceLimit, 'USD\u00a080.00');
     assert.equal(budgeted.offers[0].price, 'USD\u00a079.99');
 
     emptySearch = true;

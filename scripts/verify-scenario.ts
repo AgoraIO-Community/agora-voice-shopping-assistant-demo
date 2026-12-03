@@ -32,7 +32,7 @@ for (const inline of [false, true]) {
     assert.match(prompt, /Call LookupProspectAccount once/);
     assert.match(prompt, /CreateSalesFollowUp with decision prepare/);
     assert.ok(prompt.includes('[Follow-up button <id>] Approve.'));
-    assert.match(prompt, /A product price, a quoted estimate and a catalog price filter are never a caller budget/);
+    assert.match(prompt, /buyer’s latest spending limit.*a limit they gave when asking which products to compare/);
     assert.match(prompt, /ask for permission/i);
     assert.doesNotMatch(prompt, /Say:\s*I[’']ve summarized/i, 'Permission to share requirements should be requested in the context of this call.');
     assert.match(prompt, /After approve succeeds, end the simulated call with this line: I have passed your requirements to our sales team/);

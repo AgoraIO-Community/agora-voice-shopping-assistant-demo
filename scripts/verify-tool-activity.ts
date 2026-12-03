@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { signShoppingTicket } from '../lib/shopping-tool-delivery';
-import { approvalDecisions, isToolEvent, recordCallerDecline, updateToolCalls, type ToolCallState, type ToolEvent } from '../lib/tool-events';
+import { approvalDecisions, isToolEvent, recordCallerDecision, updateToolCalls, type ToolCallState, type ToolEvent } from '../lib/tool-events';
 import { groupToolRuns, toolRunStatus, toolRunSummary } from '../lib/tool-runs';
 
 const secret = 'fedcba9876543210fedcba9876543210';
@@ -73,6 +73,11 @@ async function main() {
     const declined = await call({ ...prepare, decision: 'decline', followUpRef: second.body.followUpRef });
     assert.equal(declined.body.status, 'declined');
     assert.equal(resultOf(6).metadata.approval?.decision, 'rejected');
+    assert.ok(requested.decisionTicket);
+    const button = await call({ decision: 'approve', followUpRef: second.body.followUpRef }, requested.decisionTicket);
+    assert.equal(button.body.leadId, approved.body.leadId, 'A retry and an unrelated input ref both resolve only the signed request.');
+    assert.equal((await call({ decision: 'prepare' }, requested.decisionTicket)).status, 400);
+    assert.equal((await call({ decision: 'decline' }, resultOf(5).metadata.approval!.decisionTicket!)).body.status, 'declined');
   } finally {
     globalThis.fetch = originalFetch;
   }
@@ -80,7 +85,7 @@ async function main() {
   // Fold events into calls, then group calls into transcript runs.
   let calls: ToolCallState[] = [];
   for (const event of [...events].reverse()) calls = updateToolCalls(calls, event);
-  assert.equal(calls.length, 7, 'Out-of-order events still produce one call per toolCallId.');
+  assert.equal(calls.length, 9, 'Out-of-order events still produce one call per toolCallId.');
   assert.ok(calls.every(call => call.name !== 'tool' && call.result && call.ended), 'Every call is complete after all events arrive.');
   assert.deepEqual(calls.map(call => call.startedAt), [...calls].map(call => call.startedAt).sort((a, b) => a - b));
 
@@ -92,7 +97,7 @@ async function main() {
   const messages = [{ id: 'agent-greeting', createdAt: 5_000 }, { id: 'user-1', createdAt: 9_000 }, { id: 'user-2', createdAt: 10_200 }];
   const runs = groupToolRuns(timed, messages);
   assert.deepEqual(runs.map(run => run.afterMessageId), ['user-1', 'user-2']);
-  assert.deepEqual(runs.map(run => run.calls.length), [2, 5]);
+  assert.deepEqual(runs.map(run => run.calls.length), [2, 7]);
   assert.equal(toolRunStatus(runs[1].calls, decisions), 'succeeded');
   assert.match(toolRunSummary(runs[0].calls), /^2 tool calls · \d+(\.\d)? m?s$/);
 
@@ -102,15 +107,19 @@ async function main() {
   const pending = [accountCall, prepareCall];
   assert.equal(toolRunStatus(pending, approvalDecisions(pending)), 'waiting', 'An unanswered approval waits for the caller.');
   // A button decline may be followed only by a spoken goodbye. The original CRM trace stays intact.
-  const locallyDeclined = recordCallerDecline(pending, prepareCall.id);
+  const locallyDeclined = recordCallerDecision(pending, prepareCall.id, 'rejected');
   assert.equal(locallyDeclined[1].result?.approval?.decision, 'requested');
   assert.equal(approvalDecisions(locallyDeclined).get(requestedId), 'rejected');
   assert.equal(toolRunStatus(locallyDeclined, approvalDecisions(locallyDeclined)), 'succeeded');
-  assert.deepEqual(recordCallerDecline(locallyDeclined, prepareCall.id), locallyDeclined);
-  assert.deepEqual(recordCallerDecline(pending, 'previous-session-request'), pending);
+  assert.deepEqual(recordCallerDecision(locallyDeclined, prepareCall.id, 'rejected'), locallyDeclined);
+  assert.deepEqual(recordCallerDecision(pending, 'previous-session-request', 'rejected'), pending);
   const otherRequest = calls.find(call => call.result?.approval?.decision === 'requested' && call.id !== prepareCall.id);
   assert.ok(otherRequest?.result?.approval);
   assert.equal(approvalDecisions([...locallyDeclined, otherRequest]).get(otherRequest.result.approval.id), 'requested');
+  const newer = { ...otherRequest, startedAt: prepareCall.startedAt + 1 };
+  const updatedDrafts = approvalDecisions([prepareCall, newer]);
+  assert.equal(updatedDrafts.get(requestedId), 'superseded');
+  assert.equal(updatedDrafts.get(otherRequest.result.approval.id), 'requested');
   const approvedCall = calls.find(call => call.result?.approval?.decision === 'approved');
   assert.ok(approvedCall);
   assert.equal(approvalDecisions([...locallyDeclined, approvedCall]).get(requestedId), 'approved');

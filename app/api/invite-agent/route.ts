@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { randomInt, randomUUID } from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import {
   AgoraClient,
@@ -10,14 +10,12 @@ import {
 } from 'agora-agents';
 import { ConvoAITokenBuilder } from 'agora-token';
 import { ClientStartRequest, AgentResponse } from '@/types/conversation';
-import { DEFAULT_AGENT_UID, TOKEN_LIFETIME_SECONDS } from '@/lib/agora';
+import { TOKEN_LIFETIME_SECONDS } from '@/lib/agora';
 import { RUNTIME_PROFILE } from '@/lib/runtime-profile';
 import { getScenarioConfig, getScenarioPrompt } from '@/lib/agent-config';
 import { getScenarioTools } from '@/lib/agent-tools';
 import { shoppingToolOrigin, signShoppingTicket } from '@/lib/shopping-tool-delivery';
 
-// agentUid identifies the AI in the RTC channel and shares its default with the client.
-const agentUid = String(DEFAULT_AGENT_UID);
 // The LLM counts individual messages. Fifty user/assistant exchanges use 100.
 const LLM_HISTORY_MESSAGES = 100;
 
@@ -50,6 +48,10 @@ export async function POST(request: NextRequest) {
 
     // AgoraClient authenticates API calls to the Agora Conversational AI service.
     // area: change to Area.EU or Area.AP for European or Asia-Pacific deployments.
+    // RTM user addresses are app-wide, even when the RTC channels are different.
+    // Keep agents outside the range used for generated browser UIDs.
+    const candidate = randomInt(10_000_000, 0x7fff_ffff);
+    const agentUid = String(candidate === Number(requester_id) ? candidate + 1 : candidate);
     const scenario = getScenarioConfig();
     const origin = shoppingToolOrigin();
     const delivery = origin ? {
@@ -195,6 +197,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({
       agent_id: agentId,
+      agent_uid: agentUid,
       create_ts: Math.floor(Date.now() / 1000),
       state: 'RUNNING',
     } as AgentResponse);
