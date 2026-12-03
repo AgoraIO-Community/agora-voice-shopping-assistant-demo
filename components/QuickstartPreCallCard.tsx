@@ -1,9 +1,12 @@
 'use client';
 
-import { Loader2, Mic } from 'lucide-react';
+import { Handshake, Loader2, Mic, Scale, Search } from 'lucide-react';
 import { Button } from './ui/button';
 import { Alert, AlertDescription } from './ui/alert';
 import type { ScenarioPresentation } from '@/lib/presentation';
+import { UseCaseRequestLink } from './DemoFeedback';
+
+const featureIcons = { search: Search, scale: Scale, handshake: Handshake } as const;
 
 function ScenarioFeatures({ scenario }: { scenario: ScenarioPresentation }) {
   return (
@@ -19,14 +22,15 @@ function ScenarioFeatures({ scenario }: { scenario: ScenarioPresentation }) {
             </span>
           </h3>
           <ul>
-            {scenario.features.map((feature) => (
-              <li key={feature.title}>
-                <span className="demo-feature-emoji" aria-hidden="true">
-                  {feature.emoji}
-                </span>
-                {feature.title}
-              </li>
-            ))}
+            {scenario.features.map((feature) => {
+              const Icon = featureIcons[feature.icon];
+              return (
+                <li key={feature.title}>
+                  <Icon className="demo-feature-icon" aria-hidden="true" />
+                  {feature.title}
+                </li>
+              );
+            })}
           </ul>
         </section>
       ) : null}
@@ -49,6 +53,7 @@ export function QuickstartPreCallCard({
   error,
   onStart,
   onBuild,
+  onRequestUseCase,
 }: {
   scenario: ScenarioPresentation;
   isLoading: boolean;
@@ -56,6 +61,7 @@ export function QuickstartPreCallCard({
   error: string | null;
   onStart: () => void;
   onBuild: React.MouseEventHandler<HTMLButtonElement>;
+  onRequestUseCase: () => void;
 }) {
   return (
     <section className="demo-welcome">
@@ -78,6 +84,7 @@ export function QuickstartPreCallCard({
         </Button>
         <Button size="lg" variant="outline" onClick={onBuild}>Build Now</Button>
       </div>
+      <UseCaseRequestLink onOpen={onRequestUseCase} />
       {error ? (
         <Alert variant="destructive">
           <AlertDescription>{error}</AlertDescription>

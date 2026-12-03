@@ -26,8 +26,11 @@ import {
 } from './QuickstartPreCallCard';
 import { ConversationWorkspace } from './ConversationWorkspace';
 import { ScenarioFaq } from './ScenarioFaq';
+import { FeedbackDrawer, PostCallFeedback } from './DemoFeedback';
 import { isShoppingEvent, SHOPPING_PUBLISHER, updateShoppingEvents, type ShoppingEvent } from '@/lib/shopping-results';
 import { shoppingTranscriptContent } from './ShoppingResult';
+import { toolTranscriptContent } from './ToolActivity';
+import { isToolEvent, recordCallerDecline, updateToolCalls, type ToolCallState } from '@/lib/tool-events';
 
 // Dynamically import the ConversationComponent with ssr disabled
 const ConversationComponent = dynamic(() => import('./ConversationComponent'), {
@@ -102,6 +105,10 @@ export default function LandingPage() {
   const [agoraData, setAgoraData] = useState<AgoraTokenData | null>(null);
   const [rtmClient, setRtmClient] = useState<RTMClient | null>(null);
   const [shoppingEvents, setShoppingEvents] = useState<ShoppingEvent[]>([]);
+  const [toolCalls, setToolCalls] = useState<ToolCallState[]>([]);
+  const handleDeclineDelivered = useCallback((requestCallId: string) => {
+    setToolCalls(calls => recordCallerDecline(calls, requestCallId));
+  }, []);
   const shoppingChannel = agoraData?.channel;
   useEffect(() => {
     if (!rtmClient || !shoppingChannel || !showConversation) return;
@@ -112,6 +119,7 @@ export default function LandingPage() {
         const value: unknown = JSON.parse(typeof message.message === 'string'
           ? message.message : new TextDecoder().decode(message.message));
         if (isShoppingEvent(value)) setShoppingEvents(previous => updateShoppingEvents(previous, value));
+        else if (isToolEvent(value)) setToolCalls(previous => updateToolCalls(previous, value));
       } catch {
         // Ignore messages that are not JSON.
       }
@@ -123,6 +131,7 @@ export default function LandingPage() {
   const [agentJoinError, setAgentJoinError] = useState(false);
   const [ending, setEnding] = useState(false);
   const [ended, setEnded] = useState(false);
+  const [feedbackPlacement, setFeedbackPlacement] = useState<'pre_call' | 'header' | null>(null);
   const [endedByTimeout, setEndedByTimeout] = useState(false);
   const [sessionTimeRemaining, setSessionTimeRemaining] = useState(SESSION_LIMIT_MS / 1000);
   const stopInFlight = useRef(false);
@@ -138,6 +147,7 @@ export default function LandingPage() {
     });
     setOutcome('');
     setShoppingEvents([]);
+    setToolCalls([]);
     setEnded(false);
     setEndedByTimeout(false);
     setSessionTimeRemaining(SESSION_LIMIT_MS / 1000);
@@ -356,8 +366,12 @@ export default function LandingPage() {
         <ScenarioIdentity
           scenario={scenario}
           onInspect={() => setInspectorOpen(true)}
+          onFeedback={() => setFeedbackPlacement('header')}
         />
         <ScenarioFaq />
+      </Dialog>
+      <Dialog open={feedbackPlacement !== null} onOpenChange={open => { if (!open) setFeedbackPlacement(null); }}>
+        {feedbackPlacement ? <FeedbackDrawer placement={feedbackPlacement} hadSession={ended || showConversation} /> : null}
       </Dialog>
       <ConversationWorkspace
         scenario={scenario}
@@ -384,7 +398,7 @@ export default function LandingPage() {
               id="last-session-transcript"
               name={scenario.name}
               messages={inspection.messages}
-              agentRuns={shoppingTranscriptContent(inspection.messages, shoppingEvents)}
+              agentRuns={[...toolTranscriptContent(toolCalls, inspection.messages), ...shoppingTranscriptContent(inspection.messages, shoppingEvents)]}
               pending={false}
               voiceState="ended"
               className="demo-conversation"
@@ -393,6 +407,7 @@ export default function LandingPage() {
               <Button variant="outline" onClick={handleStartConversation}>Start again</Button>
               <Button onClick={openBuild}>Build Now</Button>
             </div>
+            <PostCallFeedback />
           </section>
         ) : !showConversation ? (
           <QuickstartPreCallCard
@@ -401,6 +416,7 @@ export default function LandingPage() {
             error={error}
             onStart={handleStartConversation}
             onBuild={openBuild}
+            onRequestUseCase={() => setFeedbackPlacement('pre_call')}
           />
         ) : agoraData && rtmClient ? (
           <Suspense fallback={<LoadingSkeleton />}>
@@ -423,6 +439,8 @@ export default function LandingPage() {
                   agoraData={agoraData}
                   rtmClient={rtmClient}
                   shoppingEvents={shoppingEvents}
+                  toolCalls={toolCalls}
+                  onDeclineDelivered={handleDeclineDelivered}
                   onTokenWillExpire={handleTokenWillExpire}
                   onEndConversation={handleEndConversation}
                   onBuild={openBuild}

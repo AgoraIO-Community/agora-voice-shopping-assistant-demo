@@ -1,0 +1,57 @@
+/* Tool activity in the transcript. Rendered inside .ui-root[data-ui-theme="website"], so only
+ * Agent UI tokens are used here. */
+.tool-activity {
+  background: transparent;
+}
+.tool-activity .ui-agent-run {
+  margin: 4px 0;
+}
+.tool-label {
+  color: var(--ui-color-muted);
+  font-size: var(--ui-text-caption);
+}
+.tool-details {
+  display: grid;
+  gap: 6px;
+  margin-top: 8px;
+}
+.tool-details-heading {
+  margin: 4px 0 0;
+  color: var(--ui-color-muted);
+  font-size: var(--ui-text-caption);
+}
+.tool-details pre {
+  margin: 0;
+  max-height: 16rem;
+  overflow: auto;
+  padding: 8px 10px;
+  border: 1px solid var(--ui-color-line);
+  background: var(--ui-color-surface);
+  color: var(--ui-color-fg);
+  font-family: var(--ui-font-mono);
+  font-size: var(--ui-text-caption);
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.tool-details a {
+  justify-self: start;
+  color: var(--ui-color-accent);
+  font-size: var(--ui-text-caption);
+}
+/* Long run summaries (tool name and duration) must not wrap over the status label at
+ * phone widths: the label keeps its width and the summary truncates in the remaining space. */
+.tool-activity .ui-agent-run-trigger .ui-button-content > span {
+  flex: none;
+}
+.tool-activity .ui-agent-run-trigger strong {
+  white-space: nowrap;
+}
+.tool-activity .ui-agent-run-trigger small {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-align: end;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

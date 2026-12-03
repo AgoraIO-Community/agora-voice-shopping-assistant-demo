@@ -10,7 +10,7 @@ Follow [local setup](README.md#run-it). Choose Start simulated call and wait for
 
 ## 3. Architecture & Tech Stack
 
-The browser uses Agora RTC for audio and RTM for transcript and Agent events. The managed Agent uses read-only HTTP tools for Shopify Global Catalog search and product details. With inline offers enabled, those tools use the application’s public HTTPS route to verify and display offers. Next.js signs Agora credentials and starts/stops the Agent. No public callback tunnel, database, result store or application-managed cart is needed.
+The browser uses Agora RTC for audio and RTM for transcript and Agent events. The managed Agent uses read-only HTTP tools for Shopify Global Catalog search and product details. With inline offers enabled, those tools use the application’s public HTTPS route to verify and display offers, and two CRM tools for the fictional Northline team look up the prospect and prepare a sales follow-up. Every tool call is published as AG-UI tool call events and shown in the transcript with the adopted Agent UI Agent Run. Replace `lib/crm.ts` with your CRM client to connect a real CRM. Next.js signs Agora credentials and starts/stops the Agent. No public callback tunnel, database, result store or application-managed cart is needed.
 
 The existing Next.js 16, React 19, TypeScript, agora-agents, Agora RTC/RTM and adopted agent-ui components remain in use.
 

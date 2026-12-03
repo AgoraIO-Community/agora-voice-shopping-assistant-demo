@@ -6,7 +6,7 @@ import { getScenarioTools } from '../lib/agent-tools';
 import { SHOPIFY_CATALOG_ENDPOINT, SHOPIFY_EXAMPLE_PROFILE } from '../lib/shopify-config';
 import { getScenarioConfig, getScenarioPrompt } from '../lib/agent-config';
 import { getScenarioPresentation } from '../lib/presentation';
-import { normalizeTranscript } from '../lib/conversation';
+import { followUpButtonMessage, normalizeTranscript } from '../lib/conversation';
 
 async function main() {
   const context = '\n[Catalog context: gid://shopify/ProductVariant/12345]';
@@ -24,6 +24,24 @@ async function main() {
   assert.equal(visible[2].text, 'Agent text' + context);
   assert.equal(visible[3].text, 'The product ID is gid://shopify/ProductVariant/12345.');
   assert.equal(visible[4].text, 'Product. See the merchant.');
+  const list = 'I found two options:1. New Bee M54 costs USD 29.99.2. Delton 87X costs USD 69.99.';
+  const comparison = normalizeTranscript([
+    message('agent', list),
+    message('voice-user', list),
+    message('agent', 'It costs USD 29.99. The receiver supports 2.4 GHz.'),
+  ], 'voice-user');
+  assert.equal(comparison[0].text, 'I found two options: New Bee M54 costs USD 29.99. Delton 87X costs USD 69.99.');
+  assert.equal(comparison[1].text, list);
+  assert.equal(comparison[2].text, 'It costs USD 29.99. The receiver supports 2.4 GHz.');
+  const approveButton = followUpButtonMessage('1234abcd', 'approve');
+  const declineButton = followUpButtonMessage('1234abcd', 'decline');
+  const approvalTranscript = normalizeTranscript([
+    message('0', approveButton),
+    message('voice-user', declineButton),
+    message('voice-user', 'Yes, please pass it to sales.'),
+    message('agent', 'The follow-up was approved.'),
+  ], 'voice-user');
+  assert.deepEqual(approvalTranscript.map(turn => turn.text), ['Yes, please pass it to sales.', 'The follow-up was approved.']);
   const config = getScenarioConfig();
   assert.equal(getScenarioPresentation().id, config.id);
   const tools = getScenarioTools();
@@ -40,12 +58,22 @@ async function main() {
     assert.equal(body.params.arguments.catalog.context.address_country, '{{args.country}}');
   }
   const inline = getScenarioTools({ origin: 'https://example.com', ticket: 'test-ticket' });
-  assert.deepEqual(inline.map(tool => tool.function.name), ['SearchShopifyProducts', 'SearchShopifyMarket', 'GetShopifyProduct']);
-  const defaultSearch = inline[0];
-  assert.deepEqual(defaultSearch.function.parameters?.required, ['query', 'offerCount']);
-  assert.deepEqual(defaultSearch.server.body, {
-    action: 'search', query: '{{args.query}}', country: 'US', offerCount: '{{args.offerCount}}',
+  assert.deepEqual(inline.map(tool => tool.function.name), ['SearchShopifyProducts', 'GetShopifyProduct', 'LookupProspectAccount', 'CreateSalesFollowUp']);
+  const [search, details, account, followUp] = inline;
+  // One search tool with every market argument required, so a budget cannot select an unfiltered search.
+  assert.deepEqual(search.function.parameters?.required, ['query', 'country', 'currency', 'maxPrice', 'offerCount']);
+  assert.deepEqual(search.server.body, {
+    action: 'search', tool: 'SearchShopifyProducts', query: '{{args.query}}', country: '{{args.country}}',
+    currency: '{{args.currency}}', maxPrice: '{{args.maxPrice}}', offerCount: '{{args.offerCount}}',
   });
+  assert.equal(search.server.url, 'https://example.com/api/catalog/voice');
+  assert.equal(details.server.url, 'https://example.com/api/catalog/voice');
+  // CRM tools call the repository's own route.
+  for (const tool of [account, followUp]) {
+    assert.equal(tool.server.url, 'https://example.com/api/crm');
+    assert.match(tool.function.description ?? '', /^CRM\./);
+  }
+  assert.deepEqual(followUp.function.parameters?.properties?.decision, { type: 'string', enum: ['prepare', 'approve', 'decline'] });
 
   const landing = fs.readFileSync('components/LandingPage.tsx', 'utf8');
   assert.doesNotMatch(landing, /api\/scenarios|shopping_session_id|event_session_id|followUpApi|useShopping|useFollowUps/);

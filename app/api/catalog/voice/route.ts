@@ -1,8 +1,9 @@
 import { randomUUID } from 'node:crypto';
 import { getShopifyOffer, searchShopifyCatalogWithLimit } from '@/lib/shopify-catalog';
 import { CatalogError, formatCatalogPrice, validateDeliveryCountry, validateMarket } from '@/lib/shopify-market';
-import { publishShoppingEvent, readShoppingTicket, signShoppingTicket } from '@/lib/shopping-tool-delivery';
+import { publishShoppingEvent, readSearchRef, readShoppingTicket, signSearchRef } from '@/lib/shopping-tool-delivery';
 import type { ShoppingOffer, ShoppingResult } from '@/lib/shopping-results';
+import { traceToolCall, type TracedOutcome } from '@/lib/tool-trace';
 import type { CatalogMarket, CatalogProduct } from '@/types/shopify';
 
 type Search = {
@@ -21,8 +22,9 @@ function reply(body: unknown, status = 200) {
   return Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
 }
 
-function spokenOffer(offer: ShoppingOffer) {
+function spokenOffer(offer: ShoppingOffer, productId: string) {
   return {
+    productId,
     variantId: offer.id,
     title: offer.title,
     variant: offer.variant,
@@ -33,7 +35,9 @@ function spokenOffer(offer: ShoppingOffer) {
   };
 }
 
-async function showOffers(channel: string, search: Search, lookupAt: number, details: VerifiedOffer[]) {
+type ShownOffer = VerifiedOffer & { productId: string };
+
+async function showOffers(channel: string, search: Search, lookupAt: number, details: ShownOffer[]) {
   if (!details.length) {
     const message = 'No matching offers could be verified. Try refining your search.';
     await publishShoppingEvent(channel, { type: 'shopping.notice', search: search.version, lookupAt, message });
@@ -44,7 +48,7 @@ async function showOffers(channel: string, search: Search, lookupAt: number, det
     type: 'shopping.result', search: search.version, lookupAt, checkedAt: Date.now(), market: search.market, offers,
   };
   const published = await publishShoppingEvent(channel, result);
-  return { offers: offers.map(spokenOffer), published };
+  return { offers: details.map(({ offer, productId }) => spokenOffer(offer, productId)), published };
 }
 
 function candidatesFromSearch(products: CatalogProduct[], market: CatalogMarket, maxPrice?: number) {
@@ -61,6 +65,22 @@ function candidatesFromSearch(products: CatalogProduct[], market: CatalogMarket,
   });
 }
 
+const TOOL_SOURCE = 'app/api/catalog/voice/route.ts';
+
+function marketLabel(market: CatalogMarket) {
+  return market.currency ? market.country + ' · ' + market.currency : market.country + ' · any currency';
+}
+
+function shownSummary(count: number, market: CatalogMarket) {
+  return count ? count + (count === 1 ? ' verified offer shown' : ' verified offers shown') + ' · ' + marketLabel(market)
+    : 'No matching offers could be verified';
+}
+
+function displayArgs(input: Record<string, unknown>) {
+  const { action: _action, tool: _tool, ...args } = input;
+  return args;
+}
+
 export async function POST(request: Request) {
   const secret = process.env.NEXT_AGORA_APP_CERTIFICATE;
   const ticket = request.headers.get('authorization')?.match(/^Bearer ([\w.-]+)$/)?.[1];
@@ -70,19 +90,36 @@ export async function POST(request: Request) {
   const input = await request.json().catch(() => null);
   if (!input || typeof input !== 'object') return reply({ error: 'Invalid shopping tool request.' }, 400);
 
+  const details = input.action === 'details';
+  const outcome = await traceToolCall(session.channel, {
+    name: typeof input.tool === 'string' ? input.tool : details ? 'GetShopifyProduct' : 'SearchShopifyProducts',
+    title: details ? 'Check Shopify offers' : 'Search Shopify Catalog',
+    source: TOOL_SOURCE,
+    args: displayArgs(input),
+  }, () => runCatalogTool(input, session, secret));
+  return reply(outcome.body);
+}
+
+async function runCatalogTool(
+  input: Record<string, unknown>,
+  session: { channel: string; id: string },
+  secret: string,
+): Promise<TracedOutcome> {
   let activeSearch: Search | undefined;
   const lookupAt = Date.now();
   try {
     if (input.action === 'search') {
       const query = typeof input.query === 'string' ? input.query.trim() : '';
       if (!query || query.length > 180) throw new CatalogError(400, 'Enter a product search between 1 and 180 characters.');
-      const maxPrice: number | undefined = input.maxPrice === 0 ? undefined : input.maxPrice ?? input.price?.max;
-      if (maxPrice !== undefined && (!Number.isSafeInteger(maxPrice) || maxPrice <= 0)) {
+      const rawMax = input.maxPrice ?? (input.price as { max?: unknown } | undefined)?.max;
+      const maxPrice = rawMax === 0 || rawMax === undefined ? undefined : rawMax;
+      if (maxPrice !== undefined && (typeof maxPrice !== 'number' || !Number.isSafeInteger(maxPrice) || maxPrice <= 0)) {
         throw new CatalogError(400, 'Use a positive budget in currency minor units.');
       }
       const country = input.country ?? 'US';
       validateDeliveryCountry(country);
-      const requestedCurrency = input.currency === 'ANY' ? undefined : input.currency;
+      const requestedCurrency = input.currency === 'ANY' || input.currency === undefined ? undefined : input.currency;
+      if (requestedCurrency !== undefined && typeof requestedCurrency !== 'string') throw new CatalogError(400, 'Use an ISO 4217 currency code.');
       const currency = requestedCurrency ?? (country === 'US' && maxPrice !== undefined ? 'USD' : undefined);
       if (maxPrice !== undefined && currency === undefined) {
         throw new CatalogError(400, 'Use the delivery country’s usual currency for the budget.');
@@ -98,22 +135,27 @@ export async function POST(request: Request) {
         searchShopifyCatalogWithLimit(query, market, maxPrice),
       ]);
       const candidates = candidatesFromSearch(result.products, market, maxPrice);
-      const checks = await Promise.allSettled(candidates.slice(0, offerCount).map(({ productId, variantId }) =>
+      const selected = candidates.slice(0, offerCount);
+      const checks = await Promise.allSettled(selected.map(({ productId, variantId }) =>
         getShopifyOffer(productId, variantId, market, maxPrice, 3000)));
-      const details = checks.flatMap(check => check.status === 'fulfilled' ? [check.value] : []);
+      const shown = checks.flatMap((check, index) =>
+        check.status === 'fulfilled' ? [{ ...check.value, productId: selected[index].productId }] : []);
       const upstreamFailure = checks.find(check => check.status === 'rejected' && check.reason instanceof CatalogError && check.reason.status !== 422);
-      if (!details.length && upstreamFailure?.status === 'rejected') throw upstreamFailure.reason;
-      const displayed = await showOffers(session.channel, search, lookupAt, details);
-      return reply({
-        ...displayed, candidates, market, warnings: result.warnings,
-        searchRef: signShoppingTicket('search', search, secret),
-      });
+      if (!shown.length && upstreamFailure?.status === 'rejected') throw upstreamFailure.reason;
+      const displayed = await showOffers(session.channel, search, lookupAt, shown);
+      return {
+        body: { ...displayed, candidates, market, warnings: result.warnings, searchRef: signSearchRef(market, maxPrice, session.id, secret) },
+        status: 'complete',
+        summary: shownSummary(displayed.offers.length, market),
+      };
     }
 
     if (input.action === 'details') {
-      const search = typeof input.searchRef === 'string' && readShoppingTicket<Search>(input.searchRef, 'search', secret);
-      if (!search || search.session !== session.id) throw new CatalogError(400, 'Use the reference from the latest search in this conversation.');
-      const selections: Selection[] = input.selections;
+      const ref = typeof input.searchRef === 'string' ? readSearchRef(input.searchRef, session.id, secret) : null;
+      if (!ref) throw new CatalogError(400, 'Use the reference from the latest search in this conversation.');
+      // A detail check publishes as its own result, so it gets a new display version.
+      const search: Search = { session: session.id, version: { id: randomUUID(), startedAt: lookupAt }, market: ref.market as CatalogMarket, maxPrice: ref.maxPrice };
+      const selections = input.selections as Selection[];
       if (!Array.isArray(selections) || selections.length < 1 || selections.length > 2 ||
           !selections.every(selection => selection && typeof selection.productId === 'string' &&
             typeof selection.variantId === 'string' && productIdPattern.test(selection.productId) &&
@@ -122,12 +164,14 @@ export async function POST(request: Request) {
         throw new CatalogError(400, 'Choose one or two distinct exact Shopify variants from search.');
       }
 
-      const details = await Promise.all(selections.map(({ productId, variantId }) =>
+      const verified = await Promise.all(selections.map(({ productId, variantId }) =>
         getShopifyOffer(productId, variantId, search.market, search.maxPrice)));
-      return reply(await showOffers(session.channel, search, lookupAt, details));
+      const displayed = await showOffers(session.channel, search, lookupAt,
+        verified.map((offer, index) => ({ ...offer, productId: selections[index].productId })));
+      return { body: displayed, status: 'complete', summary: shownSummary(displayed.offers.length, search.market) };
     }
 
-    return reply({ error: 'Unknown shopping tool action.' }, 400);
+    return { body: { error: 'Unknown shopping tool action.' }, status: 'error', summary: 'Unknown shopping tool action.' };
   } catch (error) {
     const message = error instanceof CatalogError ? error.message : 'Could not complete the catalog lookup. Try again.';
     if (activeSearch) {
@@ -136,6 +180,6 @@ export async function POST(request: Request) {
     if (!(error instanceof CatalogError)) {
       console.error('Shopping tool request failed:', error instanceof Error ? error.name : 'unknown error');
     }
-    return reply({ error: message });
+    return { body: { error: message }, status: 'error', summary: message };
   }
 }

@@ -9,15 +9,15 @@ export const presentation: ScenarioPresentation = {
   "featuresHeading": "In this conversation",
   "features": [
     {
-      "emoji": "💬",
+      "icon": "search",
       "title": "Live headset search"
     },
     {
-      "emoji": "🎙️",
+      "icon": "scale",
       "title": "Budget-aware comparisons"
     },
     {
-      "emoji": "📝",
+      "icon": "handshake",
       "title": "Simulated sales handoff"
     }
   ],

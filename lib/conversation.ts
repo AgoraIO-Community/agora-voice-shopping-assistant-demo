@@ -41,6 +41,14 @@ export function toMessageListItem(
   };
 }
 
+export function followUpButtonMessage(id: string, answer: 'approve' | 'decline'): string {
+  return `[Follow-up button ${id}] ${answer === 'approve' ? 'Approve' : 'Decline'}.`;
+}
+
+const followUpButtonEcho = /^\[Follow-up button [a-f0-9]{8}\] (?:Approve|Decline)\.$/i;
+// Match a pair of list markers together so model numbers and decimal prices stay intact.
+const comparisonListMarkers = /(^|:[ \t]*|\r?\n[ \t]*)1[.)][ \t]+([\s\S]+?)([.!?]|\r?\n)[ \t]*2[.)][ \t]+(?=\S)/g;
+
 // uid="0" is the toolkit's sentinel for local-user speech. Without remapping it to
 // the actual RTC UID, the transcript panel renders the user's speech on the agent's side.
 // Also normalises punctuation spacing so all turns display consistently.
@@ -48,7 +56,10 @@ export function normalizeTranscript(
   transcript: TranscriptHelperItem<Partial<UserTranscription | AgentTranscription>>[],
   localUID: string,
 ) {
-  return transcript.map((item) => {
+  return transcript.filter((item) => {
+    const isLocal = item.uid === '0' || item.uid === localUID;
+    return !(isLocal && typeof item.text === 'string' && followUpButtonEcho.test(item.text.trim()));
+  }).map((item) => {
     const remappedUID = item.uid === '0' ? localUID : item.uid;
     // Product-button actions carry an exact lookup ID for the Agent, separate from their readable label.
     const displayText = typeof item.text === 'string' && remappedUID === localUID
@@ -59,7 +70,8 @@ export function normalizeTranscript(
         ? normalizeTranscriptSpacing(remappedUID === localUID ? displayText : displayText
           .replace(/\[([^\]\r\n]+)\]\(https?:\/\/[^)\r\n]*\)/gi, '$1')
           .replace(/https?:\/\/[^\s<>()]+/gi, '')
-          .replace(/\*\*([^*\r\n]+)\*\*/g, '$1'))
+          .replace(/\*\*([^*\r\n]+)\*\*/g, '$1')
+          .replace(comparisonListMarkers, '$1 $2$3 '))
         : displayText;
     return { ...item, uid: remappedUID, text: normalizedText };
   });

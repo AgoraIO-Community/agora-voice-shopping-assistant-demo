@@ -1,0 +1,36 @@
+.ui-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  width: max-content;
+  max-width: 100%;
+  min-height: 26px;
+  color: var(--ui-color-muted);
+  font-family: var(--ui-font-mono);
+  font-size: var(--ui-text-caption);
+  font-weight: var(--ui-weight-medium);
+  line-height: var(--ui-leading-label);
+  letter-spacing: 0.02em;
+}
+.ui-status::before {
+  content: "";
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.ui-status[data-tone="success"] {
+  color: var(--ui-color-success);
+}
+.ui-status[data-tone="danger"] {
+  color: var(--ui-color-danger);
+}
+.ui-status[data-state="listening"]::before {
+  background: var(--ui-color-accent);
+}
+@media (forced-colors: active) {
+  .ui-status::before {
+    background: CanvasText;
+  }
+}

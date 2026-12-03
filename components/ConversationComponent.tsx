@@ -15,6 +15,8 @@ import {
   AgoraVoiceAI,
   AgoraVoiceAIEvents,
   AgentState,
+  ChatMessagePriority,
+  ChatMessageType,
   MessageSalStatus,
   TranscriptHelperMode,
   type TranscriptHelperItem,
@@ -27,10 +29,10 @@ import { DEFAULT_AGENT_UID } from '@/lib/agora';
 import {
   getCurrentInProgressMessage,
   getMessageList,
+  followUpButtonMessage,
   normalizeTimestampMs,
   normalizeTranscript,
 } from '@/lib/conversation';
-import { MicrophoneSelector } from './MicrophoneSelector';
 import {
   getConversationIssueSeverity,
   type ConnectionIssue,
@@ -49,6 +51,8 @@ import {
   type TurnMeasurement,
 } from '@/lib/inspection';
 import { QuickstartTranscriptPanel } from './QuickstartTranscriptPanel';
+import { MicrophoneSelector } from './MicrophoneSelector';
+import type { ApprovalHandler } from './ToolActivity';
 import type { ConversationComponentProps } from '@/types/conversation';
 
 // Cap the displayed issues list to avoid overwhelming the UI during a cascade of errors.
@@ -100,6 +104,8 @@ export default function ConversationComponent({
   agoraData,
   rtmClient,
   shoppingEvents,
+  toolCalls,
+  onDeclineDelivered,
   onTokenWillExpire,
   onEndConversation,
   onBuild,
@@ -418,6 +424,19 @@ export default function ConversationComponent({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isReady, joinSuccess]);
 
+  // A delivered refusal resolves the caller's choice even when the Agent simply says goodbye.
+  const handleApproval = useCallback<ApprovalHandler>(async (approval, answer, requestCallId) => {
+    const ai = AgoraVoiceAI.getInstance();
+    if (!ai) throw new Error('The conversation is not ready.');
+    await ai.sendText(agentUID, {
+      messageType: ChatMessageType.TEXT,
+      priority: ChatMessagePriority.INTERRUPTED,
+      responseInterruptable: true,
+      text: followUpButtonMessage(approval.id, answer),
+    });
+    if (answer === 'decline') onDeclineDelivered(requestCallId);
+  }, [agentUID, onDeclineDelivered]);
+
   // Raw RTM parsing is kept as a fallback for signaling-level errors and SAL status.
   useEffect(() => {
     const handleRtmMessage = (event: {
@@ -728,19 +747,19 @@ export default function ConversationComponent({
           <QuickstartTranscriptPanel
             messageList={messageList}
             shoppingEvents={shoppingEvents}
+            toolCalls={toolCalls}
+            onApproval={handleApproval}
             currentInProgressMessage={currentInProgressMessage}
             agentUID={agentUID}
             state={voiceState}
             hidden={!conversationOpen}
           />
-          {!conversationOpen ? (
+          {!conversationOpen && (
             <div className="demo-hidden-transcript">
-              <p>Transcript is hidden.</p>
-              <button type="button" onClick={() => setConversationOpen(true)}>
-                Show conversation
-              </button>
+              <p>Conversation is hidden.</p>
+              <button type="button" onClick={() => setConversationOpen(true)}>Show conversation</button>
             </div>
-          ) : null}
+          )}
         </>
       }
       audio={
@@ -754,17 +773,14 @@ export default function ConversationComponent({
         <VoiceDock
           state={voiceState}
           microphoneState={microphoneState}
+          conversationOpen={conversationOpen}
+          onToggleConversation={() => setConversationOpen(open => !open)}
+          devices={<MicrophoneSelector localMicrophoneTrack={localMicrophoneTrack} />}
           ending={ending}
           micPending={micPending}
-          conversationOpen={conversationOpen}
-          conversationId="scenario-transcript"
           onToggleVoice={handleMicToggle}
           onEnd={handleEndConversation}
           onBuild={onBuild}
-          onToggleConversation={() => setConversationOpen((open) => !open)}
-          devices={
-            <MicrophoneSelector localMicrophoneTrack={localMicrophoneTrack} />
-          }
         />
       }
     />

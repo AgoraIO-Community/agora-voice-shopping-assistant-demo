@@ -1,0 +1,46 @@
+.ui-approval {
+  padding: 16px;
+}
+.ui-approval[data-decision="approved"] {
+  border-color: var(--ui-color-success);
+}
+.ui-approval-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.ui-approval-heading :where(h2, h3) {
+  margin: 0;
+  font-family: var(--ui-font-display);
+  font-size: 16px;
+  font-weight: var(--ui-weight-heading);
+  line-height: 1.25;
+}
+.ui-approval-heading > span {
+  flex: none;
+  color: var(--ui-color-muted);
+  font-family: var(--ui-font-mono);
+  font-size: var(--ui-text-caption);
+  line-height: 1.8;
+  letter-spacing: 0.025em;
+  font-variant-numeric: tabular-nums;
+}
+.ui-approval-description {
+  margin: 8px 0 12px;
+  color: var(--ui-color-muted);
+  font-size: var(--ui-text-label);
+  line-height: 1.5;
+}
+.ui-approval-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.ui-approval-error {
+  margin: 8px 0 0;
+  color: var(--ui-color-danger);
+  font-size: var(--ui-text-label);
+  line-height: 1.4;
+}

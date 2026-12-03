@@ -190,11 +190,13 @@ export function ConversationPanel({
                 ))}
               </MessageScrollerContent>
             </MessageScrollerViewport>
-            <MessageScrollerButton behavior="auto" onClick={() => {
-              following.current = true;
-              userScrolling.current = false;
-              setAutoScroll(true);
-            }} />
+            <div className="demo-transcript-navigation">
+              <MessageScrollerButton behavior="auto" onClick={() => {
+                following.current = true;
+                userScrolling.current = false;
+                setAutoScroll(true);
+              }} />
+            </div>
           </MessageScroller>
         </MessageScrollerProvider>
       </div>
