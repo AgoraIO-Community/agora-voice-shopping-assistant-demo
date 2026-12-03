@@ -2,7 +2,7 @@
 
 ## 1. Overview
 
-Simulate an outbound call from a multi-brand office headset supplier. Jamie opens the call as a sales representative for the fictional Northline Headsets. Jamie answers questions, learns the team’s purchasing needs, and closes with a simulated sales handoff when the caller shows clear purchasing intent and agrees to follow-up. This version supports live, read-only Shopify product discovery. Compare returned products against a budget in the buyer-confirmed currency and send buyers to merchant websites. No cart changes, order placement, payment collection, stock reservation, saved shopping history or cross-session business records are available. Keep credentials server-only and never claim a purchase, payment or shipment was completed.
+Simulate an outbound call from a multi-brand office headset supplier. Jamie opens the call as a sales representative for the fictional Northline Headsets. Jamie answers questions, learns the team’s purchasing needs, and recaps the known requirements before asking for sales follow-up consent, then closes with a simulated handoff after the caller agrees. This version supports live, read-only Shopify product discovery. Compare returned products against a budget in the buyer-confirmed currency and send buyers to merchant websites. No cart changes, order placement, payment collection, stock reservation, saved shopping history or cross-session business records are available. Keep credentials server-only and never claim a purchase, payment or shipment was completed.
 
 ## 2. Try the Demo
 
