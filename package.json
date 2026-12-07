@@ -1,6 +1,6 @@
 {
   "name": "agora-voice-shopping-assistant-demo",
-  "version": "0.1.11",
+  "version": "0.1.12",
   "description": "Simulate an outbound office headset sales call with Shopify Catalog and Agora voice AI.",
   "private": true,
   "engines": {
