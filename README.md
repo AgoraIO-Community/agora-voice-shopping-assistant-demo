@@ -174,3 +174,5 @@ Customize the agent’s prompt, business tools, and interface for your scenario.
 - **[Recipes](https://recipes.agora.io/):** Explore more Agora demos and integrations.
 - **[Docs](https://docs.agora.io/en/ai):** Learn how to build and extend voice agents.
 - **[Console](https://console.agora.io/):** Create projects and manage credentials and usage.
+
+Local CRM decisions use SQLite on Node 24. Set `SHOPPING_DECISIONS_DB_PATH` to select a database file. On Vercel set `SHOPPING_DECISIONS_REDIS_URL` and `SHOPPING_DECISIONS_REDIS_TOKEN` to the HTTPS REST endpoint and token of a Redis service supporting EVAL. Final decisions require shared storage on Vercel. Only a scoped digest and the decision are retained for the ticket lifetime. The catalog comparison can export its market and variant IDs.

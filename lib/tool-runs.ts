@@ -38,7 +38,7 @@ export function toolRunStatus(calls: ToolCallState[], decisions: Map<string, str
     return approval?.decision === 'requested' && decisions.get(approval.id) === 'requested';
   });
   if (waiting) return 'waiting';
-  return calls.at(-1)?.result?.status === 'error' ? 'failed' : 'succeeded';
+  return calls.some(call => call.result?.status === 'error') ? 'failed' : 'succeeded';
 }
 
 export function formatDuration(ms: number): string {

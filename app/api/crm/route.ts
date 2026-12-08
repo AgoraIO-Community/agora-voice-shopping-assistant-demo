@@ -1,3 +1,4 @@
+import { recordDecision } from '@/lib/follow-up-decisions';
 import { CRM_SOURCE, handleFollowUp, lookupProspectAccount, parseFollowUpRequest } from '@/lib/crm';
 import { formatCatalogPrice } from '@/lib/shopify-market';
 import { readSearchRef, readShoppingTicket, signShoppingTicket } from '@/lib/shopping-tool-delivery';
@@ -57,6 +58,13 @@ export async function POST(request: Request) {
       }
       const result = handleFollowUp(parsed, session.id, secret);
       if ('error' in result) return { body: { error: result.error }, status: 'error', summary: result.error };
+      if (parsed.decision !== 'prepare') {
+        const accepted = await recordDecision(session.id, result.approval.id, parsed.decision);
+        if (!accepted) {
+          const error = 'This follow-up already has a different final decision. Prepare a new follow-up to change it.';
+          return { body: { error, code: 'approval_conflict' }, status: 'error', summary: error };
+        }
+      }
       if (result.approval.decision === 'requested') {
         result.approval.decisionTicket = signShoppingTicket('decision', {
           ...session, followUpRef: result.body.followUpRef,
@@ -64,7 +72,7 @@ export async function POST(request: Request) {
       }
       return { body: result.body, status: 'complete', summary: result.summary, approval: result.approval };
     });
-    return reply(outcome.body);
+    return reply(outcome.body, outcome.body.code === 'approval_conflict' ? 409 : 200);
   }
 
   return reply({ error: 'Unknown CRM tool action.' }, 400);
