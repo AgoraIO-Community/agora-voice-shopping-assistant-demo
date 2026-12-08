@@ -50,6 +50,9 @@ function ShoppingResultContent({ result }: { result: ShoppingResult }) {
           <MerchantLink offer={first} />
         </article>
       )}
+      <a download="shopping-shortlist.json" href={'data:application/json;charset=utf-8,' + encodeURIComponent(JSON.stringify({
+        version: 1, country: market.country, variantIds: offers.map(offer => offer.id),
+      }, null, 2))}>Download these variant IDs for this market</a>
       <p className="shopping-result-meta">
         {marketName} · Checked <time dateTime={new Date(checkedAt).toISOString()}>{checked}</time> · Shopify Catalog
       </p>

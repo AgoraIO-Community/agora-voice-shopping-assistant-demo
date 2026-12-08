@@ -193,3 +193,5 @@ Shopify Global Catalog から現在の販売情報を取得します。詳細と
 - **[Recipes](https://recipes.agora.io/)：** Agora のデモや連携例を探せます。
 - **[Docs](https://docs.agora.io/en/ai)：** 音声 Agent の構築と拡張を学べます。
 - **[Console](https://console.agora.io/)：** プロジェクト、認証情報、使用量を管理します。
+
+ローカルの CRM 承認結果は Node 24 の SQLite に保存されます。`SHOPPING_DECISIONS_DB_PATH` でファイルを指定できます。Vercel では EVAL 対応 Redis の HTTPS REST エンドポイントとトークンを `SHOPPING_DECISIONS_REDIS_URL` と `SHOPPING_DECISIONS_REDIS_TOKEN` に設定してください。保存対象は有効期間内の識別用ハッシュと判断結果です。商品比較から市場とバリエーション ID をダウンロードできます。
