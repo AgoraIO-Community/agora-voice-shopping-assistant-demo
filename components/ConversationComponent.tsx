@@ -25,7 +25,6 @@ import {
 } from 'agora-agent-client-toolkit';
 import { VoiceDock } from './agent-ui/voice-dock';
 import type { VoiceState } from './status';
-import { DEFAULT_AGENT_UID } from '@/lib/agora';
 import {
   getCurrentInProgressMessage,
   getMessageList,
@@ -127,7 +126,7 @@ export default function ConversationComponent({
   // Tracks granular RTC connection state for the status dot.
   // Agora states: DISCONNECTED | CONNECTING | CONNECTED | DISCONNECTING | RECONNECTING
   const [connectionState, setConnectionState] = useState<string>('CONNECTING');
-  const agentUID = agoraData.agentUid ?? String(DEFAULT_AGENT_UID);
+  const agentUID = agoraData.agentUid ?? '';
   const [joinedUID, setJoinedUID] = useState<UID>(0);
 
   // Transcript + agent state — managed with AgoraVoiceAI (see effect below).
@@ -438,14 +437,18 @@ export default function ConversationComponent({
         throw new Error('The CRM could not confirm this decision.');
       }
       onDecisionConfirmed(requestCallId, answer === 'approve' ? 'approved' : 'rejected');
-      void ai?.sendText(agentUID, {
+      if (!agentUID || !ai) {
+        pushEvent('error', 'Voice acknowledgment unavailable', 'The CRM recorded your decision.');
+        return;
+      }
+      void ai.sendText(agentUID, {
         messageType: ChatMessageType.TEXT, priority: ChatMessagePriority.INTERRUPTED,
         responseInterruptable: true, text: followUpButtonMessage(approval.id, answer, true),
       }).catch(() => pushEvent('error', 'Voice acknowledgment unavailable', 'The CRM recorded your decision.'));
       return;
     }
     // A pending request from an older tool deployment only supports a toolkit reply.
-    if (!ai) throw new Error('The conversation is not ready.');
+    if (!ai || !agentUID) throw new Error('The conversation is not ready.');
     await ai.sendText(agentUID, {
       messageType: ChatMessageType.TEXT,
       priority: ChatMessagePriority.INTERRUPTED,
