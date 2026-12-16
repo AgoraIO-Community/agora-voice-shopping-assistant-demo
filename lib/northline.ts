@@ -1,6 +1,6 @@
 export type Product = {
   id: string; name: string; category: string; feature: string; photo: number | string;
-  variants: { id: string; color: string; price: number; available: boolean }[];
+  variants: { id: string; color: string; photo?: string; price: number; available: boolean }[];
 };
 export type StoreView = {
   revision: number;
@@ -11,7 +11,7 @@ export type StoreView = {
   results: Product[];
   selected: Product | null;
   variant: string;
-  lines: { id: string; name: string; price: number; quantity: number }[];
+  lines: { id: string; name: string; product: string; photo: Product["photo"]; price: number; quantity: number }[];
   subtotal: number;
 };
 

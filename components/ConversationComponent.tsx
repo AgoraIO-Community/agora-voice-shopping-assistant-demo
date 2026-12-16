@@ -107,7 +107,6 @@ export default function ConversationComponent({
   onDecisionConfirmed,
   onTokenWillExpire,
   onEndConversation,
-  onBuild,
   ending = false,
   sessionTimeRemaining = 600,
   startupError,
@@ -802,7 +801,6 @@ export default function ConversationComponent({
           micPending={micPending}
           onToggleVoice={handleMicToggle}
           onEnd={handleEndConversation}
-          onBuild={onBuild}
         />
       }
     />

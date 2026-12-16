@@ -29,6 +29,10 @@ async function test() {
   const [added, replay] = await Promise.all([request(change, voice), request(change, browser)]);
   assert.equal((await added.json()).store.subtotal, 79);
   assert.equal(replay.status, 409);
+  const line = (await replay.json()).store.lines[0];
+  assert.equal(line.photo, 1);
+  assert.equal(line.product, 'drift');
+  assert.equal(line.id, 'drift-lake');
   await request({ ...change, revision: 2, quantity: 2 }, browser);
   assert.equal((await (await request({ action: 'read' }, voice)).json()).store.subtotal, 158);
   assert.equal((await (await request({ action: 'read' }, { ...browser, cookie: '' })).json()).store.subtotal, 0);
@@ -60,12 +64,13 @@ async function test() {
     global.fetch = async url => {
       assert.equal(url, 'https://test.myshopify.com/api/2026-10/graphql.json');
       const listing = {title:'Board',productType:'Snowboards',description:'Demo',
-        variants:{nodes:[{title:'Small',availableForSale:true,price:{amount:'10.95',currencyCode:'USD'}}]}};
+        variants:{nodes:[{title:'Small',image:{url:'https://cdn.shopify.com/demo/blue.png'},availableForSale:true,price:{amount:'10.95',currencyCode:'USD'}}]}};
       return Response.json({data:{products:{nodes:[listing]}}});
     };
     const fresh = await request({action:'read'}, {'x-northline':'browser'});
     const snapshot = (await fresh.json()).store;
     assert.equal(snapshot.source,'Shopify');
+    assert.equal(snapshot.results[0].variants[0].photo,'https://cdn.shopify.com/demo/blue.png');
     assert.equal(snapshot.results[0].variants[0].price,10.95);
     assert.equal(snapshot.results[0].name,'Board');
     process.env.SHOPIFY_STORE_DOMAIN = 'invalid.example';

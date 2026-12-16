@@ -61,3 +61,36 @@ html.agent-ui-root .shop-stage .demo-welcome h2 {font-size:1.4rem}
 }
 .nl-back {display:none}
 @media(max-width:840px){.nl-back {display:block;float:right;margin-top:-48px}.northline:not([data-panel=browse]) h2 {padding-right:115px;min-height:44px}}
+
+/* The same product detail is available even after the shopper changes filters. */
+.northline .nl-line {
+  display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center;
+  gap:6px 14px; padding-block:16px;
+}
+.northline .nl-line-product {
+  grid-row:span 2; display:flex; align-items:center; gap:14px;
+  padding:0; text-align:left; border:0; border-radius:12px;
+}
+.nl-line-product .nl-photo {flex:0 0 clamp(78px,8vw,110px);border-radius:12px}
+.nl-line-product small {margin:4px 0 0}
+.nl-line .nl-line-total {justify-self:end;margin:0;font-size:18px}
+.nl-line-controls {display:flex;align-items:center;gap:10px}
+.nl-line-controls button {padding:6px;min-width:40px}
+.nl-line-controls button:last-child {border:0;color:#bcc9d9;text-decoration:underline;text-underline-offset:3px}
+html.agent-ui-root .shop-stage .demo-voice-dock {width:fit-content;border-radius:32px;padding:6px}
+html.agent-ui-root .shop-stage .demo-voice-dock-call {gap:6px;flex-wrap:nowrap}
+.shop-stage .demo-voice-dock .ui-button {border-radius:50%;height:44px;width:44px}
+.shop-stage .demo-voice-dock .nl-end {margin-left:6px;color:#ffc4c6;background:#49292e}
+@media(max-width:980px){
+  .demo-header-actions {flex-wrap:wrap;justify-content:flex-end}
+  .demo-header-actions .nl-recipe-label {display:none}
+  .demo-header-actions a[aria-label^="View Recipe"] {min-width:32px}
+}
+@media(max-width:600px){
+  .northline .nl-line-product {grid-row:auto;gap:10px}
+  .nl-line-controls {grid-column:1/-1;justify-content:flex-end}
+  .northline .nl-line {gap:6px}
+  .nl-line-product .nl-photo {flex-basis:74px}
+  .demo-header-actions {max-width:100%;gap:2px}
+  .demo-header-actions :is(a,button) {padding-inline:6px;font-size:12px}
+}

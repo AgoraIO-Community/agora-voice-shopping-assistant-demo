@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { Product, StoreView } from '@/lib/northline';
 import './northline.css';
 
-function Photo({ item }: { item: Product }) {
+function Photo({ item }: { item: Pick<Product,"photo"> }) {
   const photo = item.photo;
   return <span className="nl-photo" aria-hidden="true" style={typeof photo === 'number'
     ? { backgroundImage: 'url(/collection.png)', backgroundSize: '300% 300%', backgroundPosition: (photo%3)*50 + '% ' + Math.floor(photo/3)*50 + '%' }
@@ -82,18 +82,24 @@ export function Northline({ refresh, ready }: { refresh: number; ready: (value: 
       {panel === 'cart' ? <>
         {!store.lines.length && <p>Your cart is empty.</p>}
         {store.lines.map(line => <div className="nl-line" key={line.id}>
-          <strong>{line.name} · {money(line.price * line.quantity)}</strong>
-          <button aria-label={'Decrease ' + line.name} onClick={() => update(line.id, line.quantity - 1)}>−</button>
-          {line.quantity}
-          <button disabled={line.quantity >= 9} aria-label={'Increase ' + line.name} onClick={() => update(line.id, line.quantity + 1)}>+</button>
-          <button onClick={() => update(line.id, 0)}>Remove</button>
+          <button className="nl-line-product" aria-label={'View '+line.name} onClick={()=>select(line.product,line.id)}>
+            <Photo item={line}/>
+            <span><strong>{line.name}</strong><small>{money(line.price)} each</small></span>
+          </button>
+          <strong className="nl-line-total">{money(line.price * line.quantity)}</strong>
+          <div className="nl-line-controls">
+            <button aria-label={'Decrease ' + line.name} onClick={() => update(line.id, line.quantity - 1)}>−</button>
+            <span>{line.quantity}</span>
+            <button disabled={line.quantity >= 9} aria-label={'Increase ' + line.name} onClick={() => update(line.id, line.quantity + 1)}>+</button>
+            <button aria-label={'Remove ' + line.name} onClick={() => update(line.id, 0)}>Remove</button>
+          </div>
         </div>)}
         {!!store.lines.length && (review === store.revision
           ? <p role="status">Demo checkout · {store.lines.map(l => l.quantity + ' × ' + l.name).join(', ')} · USD {money(store.subtotal)}. No payment or order will be made.</p>
           : <button className="nl-primary" onClick={() => setReview(store.revision)}>Review demo checkout</button>)}
         <button onClick={() => search('')}>Keep shopping</button>
       </> : panel === 'detail' && model ? <div className="nl-detail">
-        <Photo item={model}/>
+        <Photo item={choice?.photo ? {photo:choice.photo} : model}/>
         <div>
           <strong>{money((choice ?? model.variants[0]).price)}</strong>
           <p>{model.feature}</p>

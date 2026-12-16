@@ -10,10 +10,12 @@ import type { ScenarioPresentation } from '@/lib/presentation';
 export function ScenarioIdentity({
   scenario,
   onInspect,
+  onBuild,
   onFeedback,
 }: {
   scenario: ScenarioPresentation;
   onInspect: () => void;
+  onBuild: React.MouseEventHandler<HTMLButtonElement>;
   onFeedback: () => void;
 }) {
   const headerRef = useRef<HTMLElement>(null);
@@ -96,9 +98,10 @@ export function ScenarioIdentity({
             rel="noopener noreferrer"
             aria-label="View Recipe (opens in a new tab)"
           >
-            View Recipe <ArrowUpRight aria-hidden="true" data-icon="inline-end" />
+            <span><span className="nl-recipe-label">View </span>Recipe</span> <ArrowUpRight aria-hidden="true" data-icon="inline-end" />
           </a>
         </Button>
+        <Button size="sm" onClick={onBuild}>Build Now</Button>
       </nav>
     </header>
   );

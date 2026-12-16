@@ -27,14 +27,14 @@ export function openCart(items = products, source: StoreView['source'] = 'Northl
 
 function options(cart: Cart) {
   return cart.items.flatMap(p => p.variants.map(v => ({
-    ...v, name: p.name + ' · ' + v.color, product: p.id,
+    ...v, photo: v.photo || p.photo, name: p.name + ' · ' + v.color, product: p.id,
   })));
 }
 
 export function view(cart: Cart): StoreView {
-  const lines = options(cart).flatMap(({ id, name, price }) => {
+  const lines = options(cart).flatMap(({ id, name, price, product, photo }) => {
     const quantity = cart.quantities.get(id);
-    return quantity ? [{ id, name, price, quantity }] : [];
+    return quantity ? [{ id, name, price, quantity, product, photo }] : [];
   });
   const terms = cart.query.toLowerCase().split(/\s+/).map(word => word.replace(/s$/, ''));
   const selected = cart.items.find(p => p.id === cart.product) ?? null;

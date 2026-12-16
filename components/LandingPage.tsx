@@ -371,6 +371,7 @@ export default function LandingPage() {
     <div className="demo-shell">
       <Dialog>
         <ScenarioIdentity
+          onBuild={openBuild}
           scenario={scenario}
           onInspect={() => setInspectorOpen(true)}
           onFeedback={() => setFeedbackPlacement('header')}
@@ -413,7 +414,6 @@ export default function LandingPage() {
             />
             <div className="demo-ended-actions">
               <Button variant="outline" onClick={handleStartConversation}>Start again</Button>
-              <Button onClick={openBuild}>Build Now</Button>
             </div>
             <PostCallFeedback />
           </section>
@@ -424,7 +424,6 @@ export default function LandingPage() {
             isLoading={isLoading}
             error={error}
             onStart={handleStartConversation}
-            onBuild={openBuild}
             onRequestUseCase={() => setFeedbackPlacement('pre_call')}
           />
         ) : agoraData && rtmClient ? (
@@ -452,7 +451,6 @@ export default function LandingPage() {
                   onDecisionConfirmed={handleDecisionConfirmed}
                   onTokenWillExpire={handleTokenWillExpire}
                   onEndConversation={handleEndConversation}
-                  onBuild={openBuild}
                   onActivityChange={setActivity}
                   onInspectionChange={setInspection}
                   ending={ending}

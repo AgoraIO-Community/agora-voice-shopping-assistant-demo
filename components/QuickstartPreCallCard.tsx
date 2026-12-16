@@ -52,7 +52,6 @@ export function QuickstartPreCallCard({
   disabled = false,
   error,
   onStart,
-  onBuild,
   onRequestUseCase,
 }: {
   scenario: ScenarioPresentation;
@@ -60,7 +59,6 @@ export function QuickstartPreCallCard({
   disabled?: boolean;
   error: string | null;
   onStart: () => void;
-  onBuild: React.MouseEventHandler<HTMLButtonElement>;
   onRequestUseCase: () => void;
 }) {
   return (
@@ -82,7 +80,6 @@ export function QuickstartPreCallCard({
           )}
           {isLoading ? 'Connecting…' : scenario.startLabel}
         </Button>
-        <Button size="lg" variant="outline" onClick={onBuild}>Build Now</Button>
       </div>
       <UseCaseRequestLink onOpen={onRequestUseCase} />
       {error ? (

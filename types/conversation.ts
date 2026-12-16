@@ -1,7 +1,7 @@
 import type { ShoppingEvent } from '@/lib/shopping-results';
 import type { ToolCallState } from '@/lib/tool-events';
 import type { RTMClient } from 'agora-rtm';
-import type { MouseEventHandler, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import type { AgentSignalSnapshot } from '@/lib/agent-signal';
 import type { InspectionSnapshot } from '@/lib/inspection';
 
@@ -43,7 +43,6 @@ export interface ConversationComponentProps {
   rtmClient: RTMClient;
   onTokenWillExpire: (uid: string) => Promise<AgoraRenewalTokens>;
   onEndConversation: () => void | Promise<void>;
-  onBuild: MouseEventHandler<HTMLButtonElement>;
   ending?: boolean;
   sessionTimeRemaining?: number;
   startupError?: string;

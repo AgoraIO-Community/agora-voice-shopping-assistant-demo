@@ -29,10 +29,10 @@ export async function POST(request: NextRequest) {
   if (voice) {
     const {revision, panel, selected, variant, lines, subtotal, results} = store;
     return NextResponse.json({ error, store: {
-      revision, panel, selected: selected?.id, variant, lines, subtotal,
+      revision, panel, selected: selected?.id, variant, lines:lines.map(({id,name,price,quantity})=>({id,name,price,quantity})), subtotal,
       results: results.map(p => p.id),
       catalog: input.action === 'read' ? cart.items.map(({id,name,category,feature,variants}) =>
-        ({id,name,category,feature,variants: variants.filter(v => v.available)})) : undefined,
+        ({id,name,category,feature,variants: variants.filter(v => v.available).map(({id,color,price})=>({id,color,price}))})) : undefined,
     } });
   }
   const response = NextResponse.json({ error, store }, { status: error ? 409 : 200 });
