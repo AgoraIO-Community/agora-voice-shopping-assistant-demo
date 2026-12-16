@@ -1,6 +1,6 @@
 # Agent Development Guide
 
-This standalone demo helps users find and compare products through live, read-only Shopify Catalog queries.
+Northline is a single-instance fictional headphone store with optional Agora voice shopping.
 
 ## Shared scenario UI requirements
 
@@ -14,9 +14,9 @@ For transcript changes, verify desktop/mobile live text growth, hidden arrivals 
 
 This direct-entry rule applies to the base template and all scenarios. It supersedes earlier introductory-dialog requirements and per-scenario exceptions. Keep this self-contained section synchronized with the workspace SCENARIO_UI_RULES.md.
 
-## Buyer-selected shopping markets
+## Store boundaries
 
-The shopping scenario starts with United States delivery. Use the delivery country specified by the buyer for subsequent searches. Keep the voice interface and repository content in English. Examples may illustrate multiple markets and categories. Quote prices in the currency returned by Shopify. Filter by currency only when the buyer requests it or a budget needs it. A budget without a stated currency uses the destination’s usual currency. Use ISO 4217 minor units in Catalog requests and compare prices only within the same currency. Keep synthetic examples distinguished from live facts, and retain source citations and third-party licenses.
+Use the fictional USD catalog only for the embedded shopper. Keep Global Catalog diagnostics separate. Never import merchant facts or images into fixtures or collect payment.
 
 ## Repository language
 
@@ -34,9 +34,9 @@ Use Node.js 24 from .nvmrc and pnpm 9.15.9. Install with pnpm install --frozen-l
 
 - components/LandingPage.tsx owns token/invite bootstrap, RTM, renewal, stop and current-page state.
 - components/ConversationComponent.tsx owns guarded RTC/toolkit initialization, transcripts and hook-owned media.
-- lib/agent-config.ts, lib/scenario-knowledge.ts and lib/prompt-context.ts own voice guidance and reference date context; the reference clock does not select a shopping market.
-- lib/agent-tools.ts exposes the read-only SearchShopifyProducts and GetShopifyProduct tools. On the inline path, SearchShopifyProducts requires country, currency, maxPrice and offerCount, so a stated budget always filters by currency. The inline path also exposes two CRM tools, LookupProspectAccount and CreateSalesFollowUp, which call app/api/crm. When inline offers are enabled, app/api/catalog/voice verifies exact variants, returns productId and variantId for each offer, and publishes structured results via Agora RTM.
-- lib/tool-trace.ts publishes AG-UI tool call events (TOOL_CALL_START, TOOL_CALL_ARGS, TOOL_CALL_END, TOOL_CALL_RESULT) for every inline tool call. lib/tool-events.ts owns the event shapes and the browser reducer; lib/tool-runs.ts groups calls into transcript runs. components/ToolActivity.tsx renders them with the adopted Agent UI AgentRun, ToolStep and ApprovalStep from ui/.
+- lib/northline-agent.ts defines Jamie’s prompt and the four signed store tools. The outbound prompt and CRM are legacy diagnostic code.
+- components/Northline.tsx and app/api/store share selection, keyword search and cart state through lib/northline-store.ts. Verify stock, variant and revision on the server.
+- Voice changes publish store.changed on the existing RTM channel. Refetch authoritative state. Never send cart credentials in event bodies.
 - lib/shopify-config.ts and lib/shopify-catalog.ts own the fixed official endpoint, profile/token, diagnostic queries and normalization.
 - components/DemoFeedback.tsx owns feedback: an inline form after a call ends (how the call went, what you want to build), a "Don't see your use case?" link under the start actions, and the header Feedback drawer. lib/demo-feedback.ts validates answers. lib/submit-feedback.ts is the delivery adapter supplied by the host.
 - The page always uses the Agent UI Basic theme in dark mode (`data-ui-mode="dark"` on the document root); dialogs use Liquid Glass dark. components/ui/dialog.tsx renders every dialog and drawer inside the Liquid Glass theme with `data-ui-surface="overlay"`. styles/agent-ui-alignment.css maps the older template tokens onto the active `--ui-*` tokens; keep it the last stylesheet. The document root also carries `.ui-root`, which Agent UI controls need for their sizing variables. The voice dock in components/agent-ui/voice-dock.tsx uses the shared microphone selector, mute and unmute, end session, and transcript visibility controls. It keeps exactly one Build Now button for the deployment analytics overlay.
@@ -50,18 +50,16 @@ Use Node.js 24 from .nvmrc and pnpm 9.15.9. Install with pnpm install --frozen-l
 
 The conversation header shows a small, muted countdown (Demo ends in 10:00) immediately before the connection status. The last minute is highlighted, with an automatic-stop notice for screen readers. At the deadline the timer stays at 00:00 until stopping succeeds. Screen readers do not announce every tick.
 
-- Voice startup requires only requester_id and channel_name. Do not create a shopping session, cart, local ledger or database.
+- Browser reads create an expiring HttpOnly cart cookie before voice. Voice startup binds an existing cart only when an HTTPS tool origin is configured.
 - Preserve RtcTokenBuilder.buildTokenWithRtm, RTM identity/UID matching and RTM readiness before RTC/toolkit mount.
 - Keep the isReady StrictMode guard and stable RTC client ref. useJoin owns leave, the microphone hook owns track cleanup, and usePublish owns publication. Never manually close a hook-owned track or disable React StrictMode.
 - Remap the toolkit's local uid=0 sentinel and retain interrupted turns.
-- Keep shopping results in the shared voice workspace transcript. Render a verified single offer as a card and two verified offers as a comparison table. Product links open their merchant details pages.
+- Keep products and cart on the storefront during and after a voice session. Keep transcripts available separately.
 - Keep FAQ in the upper-right header beside Inspector. Open it only on request in a right-side drawer. Preserve keyboard focus, Escape/backdrop dismissal and internal scrolling.
 - Place Build Now beside the start action, in the active voice dock and beside Start again after the session.
 - Use the platform fillerWords configuration for waiting feedback: static phrases after a 1500 ms response wait. Keep failureMessage separate. Tool waits reuse the same configuration; do not add a second LLM request to generate fillers.
 - Use synchronous HTTP tools for Shopify MCP: the native MCP validator rejects successful structuredContent-only replies that omit content. The adapter supplies UCP metadata; the inline adapter defaults the delivery country to US and accepts currency preferences when supplied. An empty price object represents an uncapped search. Preserve typed object substitution for price filters.
-- The CRM tools serve only the fictional Northline team. lib/crm.ts returns a neutral discovery question from a fixed prospect record and is stateless: each reply comes from the request and a short-lived signed followUpRef; nothing is stored. Never invent Shopify merchant facts such as price, stock or delivery.
-- Use the latest buyer-stated quantity and budget in the follow-up draft. Keep the pending ApprovalStep above the voice controls. The page submits Approve and Decline to the CRM with a short-lived ticket bound to the draft, then notifies the per-session Agent UID. Keep completed decisions with their original transcript entry. Spoken decisions continue through the Agent’s CRM tool.
-- Keep Shopify access read-only. Do not add cart changes, ordering, payment collection, stock reservation, shipping, refunds or persistent shopping history.
+- Keep real Shopify diagnostics read-only. Only simulated cart changes and checkout review are supported.
 - Use fresh Catalog replies, no-store requests/responses and original merchant image URLs. Do not cache results, re-host images or copy live listings into fixtures.
 - lib/shopify-market.ts owns diagnostic market validation and currency-specific budget conversion. Prices use currency minor units. Unknown price/stock remains unknown; inferred descriptions are not verified specifications. The merchant confirms final totals and delivery.
 - NEXT_PUBLIC_AGORA_APP_ID is public and required at build/runtime. NEXT_AGORA_APP_CERTIFICATE and any optional SHOPIFY_CATALOG_ACCESS_TOKEN stay server-only. Local trials may use Shopify's hosted example UCP profile.
@@ -112,3 +110,13 @@ Use the installed Helvetica Neue/sans-serif fallback and keep the shared font to
 ## npm scaffold releases
 
 The application remains private. In the upstream Community repository, `pnpm run npm:build` creates the separate public creator package and `pnpm run npm:test` tests the installed tarball offline. Generated projects omit `scripts/npm/`, those two npm scripts, the npm release workflow, the official production deployment workflow and maintainer-only release documentation. They retain application verification, general CI and Docker verification. See the upstream [release setup](https://github.com/AgoraIO-Community/agora-voice-shopping-assistant-demo/blob/main/docs/npm-release.md) for publishing and official website deployment. The official deployment workflow filters main updates by runtime/build paths and calls CI before publishing; README-only updates do not deploy. Keep native Vercel Git deployment disconnected for the official site. Do not publish or change remote configuration without separate authorization.
+
+<!-- BEGIN:nextjs-agent-rules -->
+
+## This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->

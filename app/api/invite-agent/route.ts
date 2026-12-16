@@ -1,4 +1,4 @@
-import { randomInt, randomUUID } from 'node:crypto';
+import { randomInt } from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import {
   AgoraClient,
@@ -12,8 +12,8 @@ import { ConvoAITokenBuilder } from 'agora-token';
 import { ClientStartRequest, AgentResponse } from '@/types/conversation';
 import { TOKEN_LIFETIME_SECONDS } from '@/lib/agora';
 import { RUNTIME_PROFILE } from '@/lib/runtime-profile';
-import { getScenarioConfig, getScenarioPrompt } from '@/lib/agent-config';
-import { getScenarioTools } from '@/lib/agent-tools';
+import { greeting, instructions, storeTools } from '@/lib/northline-agent';
+import { cartFor, cookieName } from '@/lib/northline-store';
 import { shoppingToolOrigin, signShoppingTicket } from '@/lib/shopping-tool-delivery';
 
 // The LLM counts individual messages. Fifty user/assistant exchanges use 100.
@@ -52,12 +52,11 @@ export async function POST(request: NextRequest) {
     // Keep agents outside the range used for generated browser UIDs.
     const candidate = randomInt(10_000_000, 0x7fff_ffff);
     const agentUid = String(candidate === Number(requester_id) ? candidate + 1 : candidate);
-    const scenario = getScenarioConfig();
+    const key = request.cookies.get(cookieName)?.value;
     const origin = shoppingToolOrigin();
-    const delivery = origin ? {
-      origin,
-      ticket: signShoppingTicket('session', { channel: channel_name, id: randomUUID() }, appCertificate),
-    } : undefined;
+    const tools = origin && key && cartFor(key)
+      ? storeTools(origin, signShoppingTicket('store', { channel: channel_name, key }, appCertificate))
+      : [];
     // The explicit builder avoids the SDK 2.14 / agora-token 2.0.7
     // positional-argument mismatch that otherwise creates a one-second token.
     const token = ConvoAITokenBuilder.buildToken(
@@ -75,8 +74,8 @@ export async function POST(request: NextRequest) {
     // Omit vendor API keys for supported models — AgentKit infers reseller presets on start (see Agora Console / billing).
     const agent = new Agent({
       client,
-      instructions: getScenarioPrompt(scenario.id, Boolean(delivery)),
-      greeting: scenario.greeting,
+      instructions: tools.length ? instructions : 'You are Jamie at Northline. Explain briefly that store access is offline. Offer general headphone advice only. Never claim to see the selection, prices or cart.',
+      greeting: greeting,
       failureMessage: 'Please wait a moment.',
       fillerWords: {
         enable: true,
@@ -145,10 +144,10 @@ export async function POST(request: NextRequest) {
       .withLlm(
         new OpenAI({
           model: RUNTIME_PROFILE.reasoning.model,
-          greetingMessage: scenario.greeting,
+          greetingMessage: greeting,
           failureMessage: 'Please wait a moment.',
           maxHistory: LLM_HISTORY_MESSAGES,
-          tools: getScenarioTools(delivery),
+          tools,
           params: {
             max_tokens: 1024,
             temperature: 0.7,
@@ -160,7 +159,7 @@ export async function POST(request: NextRequest) {
         //   apiKey: requireEnv('NEXT_LLM_API_KEY'),
         //   url: requireEnv('NEXT_LLM_URL'),
         //   model: 'gpt-4o-mini',
-        //   greetingMessage: scenario.greeting,
+        //   greetingMessage: greeting,
         //   failureMessage: 'Please wait a moment.',
         //   maxHistory: LLM_HISTORY_MESSAGES,
         //   maxTokens: 1024,

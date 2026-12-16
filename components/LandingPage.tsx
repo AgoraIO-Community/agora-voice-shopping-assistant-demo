@@ -1,5 +1,6 @@
 'use client';
 
+import { Northline } from './Northline';
 import { useState, useRef, Suspense, useEffect, useCallback } from 'react';
 import dynamic from 'next/dynamic';
 import { ScenarioIdentity } from './ScenarioIdentity';
@@ -76,6 +77,8 @@ const SESSION_LIMIT_MS = 10 * 60 * 1000;
 
 export default function LandingPage() {
   const scenario = getScenarioPresentation();
+  const [storeRefresh, setStoreRefresh] = useState(0);
+  const [storeReady, setStoreReady] = useState(false);
   const [showConversation, setShowConversation] = useState(false);
   const [activity, setActivity] = useState<AgentSignalSnapshot>({
     state: 'idle',
@@ -118,7 +121,8 @@ export default function LandingPage() {
       try {
         const value: unknown = JSON.parse(typeof message.message === 'string'
           ? message.message : new TextDecoder().decode(message.message));
-        if (isShoppingEvent(value)) setShoppingEvents(previous => updateShoppingEvents(previous, value));
+        if (value && typeof value === 'object' && 'type' in value && value.type === 'store.changed') setStoreRefresh(n => n + 1);
+        else if (isShoppingEvent(value)) setShoppingEvents(previous => updateShoppingEvents(previous, value));
         else if (isToolEvent(value)) setToolCalls(previous => updateToolCalls(previous, value));
       } catch {
         // Ignore messages that are not JSON.
@@ -414,6 +418,7 @@ export default function LandingPage() {
           </section>
         ) : !showConversation ? (
           <QuickstartPreCallCard
+            disabled={!storeReady}
             scenario={scenario}
             isLoading={isLoading}
             error={error}
@@ -493,6 +498,7 @@ export default function LandingPage() {
           </p>
         )}
       </ConversationWorkspace>
+      <Northline refresh={storeRefresh} ready={setStoreReady} />
       <ScenarioInspector
         scenario={scenario}
         snapshot={inspection}

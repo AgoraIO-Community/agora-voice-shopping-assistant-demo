@@ -8,7 +8,7 @@ assert.equal(getScenarioPresentation().id, config.id);
 for (const key of ['role', 'workflow', 'guardrails', 'greeting'] as const) assert.ok(config[key]);
 assert.match(config.greeting, /Jamie from Northline Headsets.*headsets for your team.*Do you have a minute/);
 assert.doesNotMatch(config.greeting, /\bAI\b|assistant/i);
-assert.equal(getScenarioPresentation().startLabel, 'Start simulated call');
+assert.equal(getScenarioPresentation().startLabel, 'Talk to Jamie');
 assert.match(getScenarioPrompt(), /# Goal and conversation flow/);
 assert.match(getScenarioPrompt(), /# Read-only shopping boundary/);
 assert.match(getScenarioPrompt(), /No cart changes, order placement/);

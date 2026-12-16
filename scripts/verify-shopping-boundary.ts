@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import { cookieName, openCart } from '../lib/northline-store';
+import { instructions } from '../lib/northline-agent';
 import fs from 'node:fs';
 import { Agent } from 'agora-agents';
 import { NextRequest } from 'next/server';
@@ -109,14 +111,29 @@ async function main() {
     assert.equal(actual.fillerWords?.content?.mode, 'static', 'Waiting feedback must not require another LLM request.');
     const phrases = actual.fillerWords?.content?.static_config?.phrases ?? [];
     assert.ok(phrases.length > 0 && phrases.every(phrase => phrase.trim().length > 0 && phrase.trim().split(/\s+/).length <= 50));
-    assert.deepEqual(actual.llm?.tools, getScenarioTools());
+    assert.deepEqual(actual.llm?.tools, []);
     assert.deepEqual(actual.llm?.mcp_servers ?? [], [], 'Use the HTTP adapter for structured-content-only replies.');
     assert.deepEqual((sessionOptions as { remoteUids: string[] }).remoteUids, ['voice-user']);
-    assert.equal(actual.instructions, getScenarioPrompt(config.id));
+    assert.match(String(actual.instructions), /store access is offline/);
     assert.equal(starts, 1);
+    process.env.SHOPPING_TOOL_ORIGIN = 'https://example.test';
+    const key = openCart();
+    const connected = await POST(new NextRequest('http://localhost/api/invite-agent', {
+      method: 'POST',
+      headers: { cookie: cookieName + '=' + key },
+      body: JSON.stringify({ requester_id: 'voice-user', channel_name: 'shopping-channel' }),
+    }));
+    assert.equal(connected.status, 200);
+    const shopper = captured as unknown as Agent;
+    assert.equal(shopper.instructions, instructions);
+    assert.deepEqual(shopper.llm?.tools?.map(t => t.function.name), ['ReadStore', 'SearchStore', 'ShowProduct', 'SetQuantity']);
+    for (const tool of shopper.llm?.tools ?? []) {
+      assert.equal(tool.server.url, 'https://example.test/api/store');
+      assert.match(String(tool.server.headers?.Authorization), /^Bearer /);
+    }
   } finally {
     Agent.prototype.createSession = originalCreate;
   }
-  console.log('Read-only Shopify startup and product-context display checks passed.');
+  console.log('Northline startup and product-context display checks passed.');
 }
 main().catch(error => { console.error(error); process.exitCode = 1; });
