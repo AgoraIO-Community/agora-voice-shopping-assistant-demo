@@ -8,22 +8,8 @@ export function newCart() {
     expires: Date.now() + lifetime * 1000,
   };
 }
-type Cart = ReturnType<typeof newCart>;
-// Next.js route bundles share one process in the local demo.
-const host = globalThis as typeof globalThis & { northline?: Map<string, Cart> };
-const carts = host.northline ??= new Map<string, Cart>();
-
-export function cartFor(key?: string) {
-  const cart = key && carts.get(key);
-  return cart && cart.source && cart.expires > Date.now() ? cart : undefined;
-}
-export function openCart(items = products, source: StoreView['source'] = 'Northline') {
-  for (const [key, cart] of carts) if (cart.expires <= Date.now()) carts.delete(key);
-  if (carts.size >= 1000) return;
-  const key = crypto.randomUUID();
-  carts.set(key, { ...newCart(), items, source });
-  return key;
-}
+export type Cart = ReturnType<typeof newCart>;
+export const revisionConflict = 'Store changed. Check the current selection and cart before retrying.';
 
 function options(cart: Cart) {
   return cart.items.flatMap(p => p.variants.map(v => ({
@@ -52,12 +38,11 @@ export function view(cart: Cart): StoreView {
   };
 }
 
-// No await between checking the revision and committing the operation.
-// Replaying a successful write with its original revision is a conflict.
+// Work on one request snapshot. The storage layer checks the revision again at commit.
 export function apply(cart: Cart, input: Record<string, unknown>, voice = false): string | undefined {
   const { action, query, product, variant, quantity, revision } = input;
   if (action === 'read') return;
-  if (String(cart.revision) !== String(revision)) return 'Store changed. Check the current selection and cart before retrying.';
+  if (String(cart.revision) !== String(revision)) return revisionConflict;
   if (action === 'display' && typeof input.ids === 'string') {
     const ids = input.ids.split(',').map(id => id.trim());
     const limit = Number(input.maxUSD);

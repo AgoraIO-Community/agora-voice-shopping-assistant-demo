@@ -6,6 +6,11 @@ import { signShoppingTicket } from '../lib/shopping-tool-delivery';
 import { storeTools } from '../lib/northline-agent';
 
 async function test() {
+  delete process.env.VERCEL;
+  delete process.env.VERCEL_ENV;
+  delete process.env.REDIS_URL;
+  delete process.env.SHOPIFY_STORE_DOMAIN;
+  delete process.env.SHOPIFY_STOREFRONT_ACCESS_TOKEN;
   process.env.NEXT_AGORA_APP_CERTIFICATE = 'fixture-secret';
   delete process.env.NEXT_PUBLIC_AGORA_APP_ID;
   const request = (body: object, headers: Record<string, string>) => POST(new NextRequest('https://example.test/api/store', {

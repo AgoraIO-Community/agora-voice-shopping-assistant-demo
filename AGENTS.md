@@ -1,6 +1,6 @@
 # Agent Development Guide
 
-Northline is a single-instance demo general store with optional Agora voice shopping.
+Northline is a demo general store with optional Agora voice shopping.
 
 ## Shared scenario UI requirements
 
@@ -50,6 +50,7 @@ Use Node.js 24 from .nvmrc and pnpm 9.15.9. Install with pnpm install --frozen-l
 
 The conversation header shows a small, muted countdown (Demo ends in 10:00) immediately before the connection status. The last minute is highlighted, with an automatic-stop notice for screen readers. At the deadline the timer stays at 00:00 until stopping succeeds. Screen readers do not announce every tick.
 
+- lib/cart-storage.ts uses server-only REDIS_URL on Vercel and across replicas. Keep in-memory carts for single-process local runs. Preserve the one-hour TTL and atomic revision checks. Exercise both workers with pnpm run test:shared-cart against local Redis.
 - Browser reads create an expiring HttpOnly cart cookie before voice. Voice startup binds an existing cart only when an HTTPS tool origin is configured.
 - Preserve RtcTokenBuilder.buildTokenWithRtm, RTM identity/UID matching and RTM readiness before RTC/toolkit mount.
 - Keep the isReady StrictMode guard and stable RTC client ref. useJoin owns leave, the microphone hook owns track cleanup, and usePublish owns publication. Never manually close a hook-owned track or disable React StrictMode.

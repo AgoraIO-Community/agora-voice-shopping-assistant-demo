@@ -13,7 +13,8 @@ import { ClientStartRequest, AgentResponse } from '@/types/conversation';
 import { TOKEN_LIFETIME_SECONDS } from '@/lib/agora';
 import { RUNTIME_PROFILE } from '@/lib/runtime-profile';
 import { greeting, instructions, storeTools } from '@/lib/northline-agent';
-import { cartFor, cookieName } from '@/lib/northline-store';
+import { cookieName } from '@/lib/northline-store';
+import { cartFor } from '@/lib/cart-storage';
 import { shoppingToolOrigin, signShoppingTicket } from '@/lib/shopping-tool-delivery';
 
 // The LLM counts individual messages. Fifty user/assistant exchanges use 100.
@@ -54,7 +55,14 @@ export async function POST(request: NextRequest) {
     const agentUid = String(candidate === Number(requester_id) ? candidate + 1 : candidate);
     const key = request.cookies.get(cookieName)?.value;
     const origin = shoppingToolOrigin();
-    const tools = origin && key && cartFor(key)
+    if (origin && key) {
+      try {
+        if (!await cartFor(key)) return NextResponse.json({ error: 'Cart expired. Reload the page.' }, { status: 410 });
+      } catch {
+        return NextResponse.json({ error: 'Cart storage unavailable. Please retry.' }, { status: 503 });
+      }
+    }
+    const tools = origin && key
       ? storeTools(origin, signShoppingTicket('store', { channel: channel_name, key }, appCertificate))
       : [];
     // The explicit builder avoids the SDK 2.14 / agora-token 2.0.7

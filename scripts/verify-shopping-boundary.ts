@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { cookieName, openCart } from '../lib/northline-store';
+import { cookieName, newCart } from '../lib/northline-store';
+import { openCart } from '../lib/cart-storage';
 import { instructions } from '../lib/northline-agent';
 import fs from 'node:fs';
 import { Agent } from 'agora-agents';
@@ -81,6 +82,11 @@ async function main() {
   assert.doesNotMatch(landing, /api\/scenarios|shopping_session_id|event_session_id|followUpApi|useShopping|useFollowUps/);
 
   process.env.NEXT_PUBLIC_AGORA_APP_ID = '0123456789abcdef0123456789abcdef';
+  delete process.env.VERCEL;
+  delete process.env.VERCEL_ENV;
+  delete process.env.REDIS_URL;
+  delete process.env.SHOPIFY_STORE_DOMAIN;
+  delete process.env.SHOPIFY_STOREFRONT_ACCESS_TOKEN;
   process.env.NEXT_AGORA_APP_CERTIFICATE = 'fedcba9876543210fedcba9876543210';
   const { POST } = await import('../app/api/invite-agent/route');
   const originalCreate = Agent.prototype.createSession;
@@ -110,7 +116,7 @@ async function main() {
     assert.match(String(actual.instructions), /store access is offline/);
     assert.equal(starts, 1);
     process.env.SHOPPING_TOOL_ORIGIN = 'https://example.test';
-    const key = openCart();
+    const key = await openCart(newCart());
     const connected = await POST(new NextRequest('http://localhost/api/invite-agent', {
       method: 'POST',
       headers: { cookie: cookieName + '=' + key },

@@ -67,7 +67,7 @@ export const presentation: ScenarioPresentation = {
     ],
     "createCommand": "npx agora-voice-shopping-assistant-demo@latest my-shopping-app\ncd my-shopping-app",
     "testRequest": "Which headphones under $150 are best for calls?",
-    "configurationNote": "Use SHOPPING_TOOL_ORIGIN for voice access to this single-instance demo."
+    "configurationNote": "Use SHOPPING_TOOL_ORIGIN for voice access. Set REDIS_URL on Vercel or when running multiple instances."
   }
 };
 
