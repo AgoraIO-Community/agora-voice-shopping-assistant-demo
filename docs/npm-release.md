@@ -59,6 +59,8 @@ Configure these repository Actions settings:
 | Variable | `VERCEL_ORG_ID` | `team_1NUfVK0FWLLLqcZADKEwMHDt` |
 | Variable | `VERCEL_PROJECT_ID` | `prj_HF0WW45Hz99swH424ah8KBgZJyQG` |
 
+Configure `REDIS_URL` as a server-only Vercel Production variable before rollout. The candidate check creates an empty cart, opens its cart panel and reads back the new revision before promotion. The workflow applies `.github/northline-header.patch` to its temporary copy of the pinned deployment overlay so the single header button retains call-phase attribution. Recheck that patch when updating the overlay revision.
+
 Keep the real App Certificate and optional Shopify credentials in Vercel's Production environment. Do not copy them into the workflow, repository or GitHub Secrets. `NEXT_PUBLIC_AGORA_APP_ID` is public and inlined into browser code at build time; supply its actual value through the GitHub Secret named above and retain the matching value in Vercel for server runtime. The verification job uses synthetic credentials on its own runner. A separate deployment runner builds with the actual public App ID, then uploads prebuilt output. The real App Certificate is read only when server requests run on Vercel. Environment values are not downloaded to Actions.
 
 ### Automatic and manual triggers
@@ -69,7 +71,7 @@ Only pushes to Community `main` with a matching changed path trigger deployment:
 - Verification and build scripts: `scripts/`.
 - Dependencies and runtime: `package.json`, `pnpm-lock.yaml`, `.npmrc`, `.nvmrc`.
 - Build and verification configuration: `next.config.*`, `next-env.d.ts`, `tsconfig.json`, `postcss.config.*`, `tailwind.config.*`, `eslint.config.*`, `vercel.json`, `.vercelignore`.
-- Deployment and reusable verification workflows: `.github/workflows/deploy.yml`, `.github/workflows/ci.yml`.
+- Deployment and verification files include `.github/workflows/deploy.yml`, `.github/workflows/ci.yml`, `.github/northline-header.patch` and `.github/check-cart.mjs`.
 
 README, `docs/`, license and other documentation-only updates do not trigger this workflow. A mixed README/source update does. Assets must live in `public/` to count as deployable assets; `docs/recipe-cover.webp` is a repository illustration. New runtime directories or configuration filenames require updating the path list. GitHub evaluates at most 300 changed files for path filters; a change outside that evaluated list may be missed. Use the manual trigger if necessary. GitHub may run a workflow without path filtering for pushes exceeding 1,000 commits or diff timeouts.
 

@@ -1,0 +1,21 @@
+--- a/scripts/apply-overlay.mjs
++++ b/scripts/apply-overlay.mjs
+@@ -51,9 +51,13 @@
+ };
+
+-const buildPlacements = {
+-  'components/QuickstartPreCallCard.tsx': 'pre_call',
+-  'components/agent-ui/voice-dock.tsx': 'in_call',
+-  'components/LandingPage.tsx': 'post_call',
+-};
++// Northline keeps one Build button in the header throughout the call.
++const buildPlacements = {};
++changes['components/LandingPage.tsx'].push(
++  ['import { activeAttempt, startAnalyticsAttempt }', 'import { activeAttempt, startAnalyticsAttempt, trackDemoAction }'],
++  ['onBuild={openBuild}', `onBuild={event => {
++            trackDemoAction('build_open', ended ? 'post_call' : showConversation ? 'in_call' : 'pre_call');
++            openBuild(event);
++          }}`],
++);
+
+ const pendingWrites = [];
