@@ -4,9 +4,9 @@
 
 ## Northline 开发预览
 
-无需麦克风即可浏览 12 款虚构耳机、选择颜色、更新购物车并查看模拟结账。价格以美元显示，不会付款或下单。购物车仅在单个进程中保存一小时以内，重启后清空。
+无需麦克风即可浏览 9 款家居、旅行和音频示例商品、选择颜色、更新购物车并查看模拟结账。价格以美元显示，不会付款或下单。购物车仅在单个进程中保存一小时以内，重启后清空。
 
-使用 Node 24 和 pnpm 9.15.9 运行 `pnpm install --frozen-lockfile` 和 `pnpm dev`。如需语音功能，仅在 `.env.local` 不存在时从 `env.local.example` 复制，设置 `NEXT_PUBLIC_AGORA_APP_ID` 和仅限服务器使用的 `NEXT_AGORA_APP_CERTIFICATE`。将 `SHOPPING_TOOL_ORIGIN` 设为指向同一进程的公网 HTTPS 来源。重启后选择 Talk to Jamie，用英语交流。用 `pnpm verify:store` 离线验证。暂不支持多实例部署或 Shopify 开发商店。
+使用 Node 24 和 pnpm 9.15.9 运行 `pnpm install --frozen-lockfile` 和 `pnpm dev`。如需语音功能，仅在 `.env.local` 不存在时从 `env.local.example` 复制，设置 `NEXT_PUBLIC_AGORA_APP_ID` 和仅限服务器使用的 `NEXT_AGORA_APP_CERTIFICATE`。将 `SHOPPING_TOOL_ORIGIN` 设为指向同一进程的公网 HTTPS 来源。重启后选择 Talk to Jamie，用英语交流。用 `pnpm verify:store` 离线验证。仅支持单实例。可配置 SHOPIFY_STORE_DOMAIN（myshopify.com 域名）和 SHOPIFY_STOREFRONT_ACCESS_TOKEN（具备商品读取权限的公开令牌）后重启。每个新购物车只读加载最多 24 款已发布的美元商品，每款最多 12 个选项。语音助手可展示推荐商品或并排比较。仅使用公开样例数据，商品信息将发送给模型。购物车和结账仍为模拟。
 
 [Recipe](RECIPE.md) · [Architecture](ARCHITECTURE.md) · [Third-party notices](THIRD_PARTY_NOTICES.md) · [License](LICENSE)
 

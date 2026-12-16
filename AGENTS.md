@@ -1,6 +1,6 @@
 # Agent Development Guide
 
-Northline is a single-instance fictional headphone store with optional Agora voice shopping.
+Northline is a single-instance demo general store with optional Agora voice shopping.
 
 ## Shared scenario UI requirements
 
@@ -16,7 +16,7 @@ This direct-entry rule applies to the base template and all scenarios. It supers
 
 ## Store boundaries
 
-Use the fictional USD catalog only for the embedded shopper. Keep Global Catalog diagnostics separate. Never import merchant facts or images into fixtures or collect payment.
+Use USD fixtures or read-only Shopify development store snapshots. Keep Global Catalog diagnostics separate. Never import merchant facts or images into fixtures or collect payment.
 
 ## Repository language
 
@@ -34,14 +34,14 @@ Use Node.js 24 from .nvmrc and pnpm 9.15.9. Install with pnpm install --frozen-l
 
 - components/LandingPage.tsx owns token/invite bootstrap, RTM, renewal, stop and current-page state.
 - components/ConversationComponent.tsx owns guarded RTC/toolkit initialization, transcripts and hook-owned media.
-- lib/northline-agent.ts defines Jamie’s prompt and the four signed store tools. The outbound prompt and CRM are legacy diagnostic code.
+- lib/northline-agent.ts defines Jamie’s prompt and the five signed store tools. The outbound prompt and CRM are legacy diagnostic code.
 - components/Northline.tsx and app/api/store share selection, keyword search and cart state through lib/northline-store.ts. Verify stock, variant and revision on the server.
 - Voice changes publish store.changed on the existing RTM channel. Refetch authoritative state. Never send cart credentials in event bodies.
 - lib/shopify-config.ts and lib/shopify-catalog.ts own the fixed official endpoint, profile/token, diagnostic queries and normalization.
 - components/DemoFeedback.tsx owns feedback: an inline form after a call ends (how the call went, what you want to build), a "Don't see your use case?" link under the start actions, and the header Feedback drawer. lib/demo-feedback.ts validates answers. lib/submit-feedback.ts is the delivery adapter supplied by the host.
 - The page always uses the Agent UI Basic theme in dark mode (`data-ui-mode="dark"` on the document root); dialogs use Liquid Glass dark. components/ui/dialog.tsx renders every dialog and drawer inside the Liquid Glass theme with `data-ui-surface="overlay"`. styles/agent-ui-alignment.css maps the older template tokens onto the active `--ui-*` tokens; keep it the last stylesheet. The document root also carries `.ui-root`, which Agent UI controls need for their sizing variables. The voice dock in components/agent-ui/voice-dock.tsx uses the shared microphone selector, mute and unmute, end session, and transcript visibility controls. It keeps exactly one Build Now button for the deployment analytics overlay.
 - components/ScenarioFaq.tsx owns the FAQ drawer and usage answers; styles/faq.css owns its scrolling and transitions. The header trigger shares the existing Dialog root with the drawer in LandingPage.
-- app/api owns token/invite/stop and diagnostic read-only Catalog routes. The Agent constructor owns static waiting fillers.
+- app/api owns token/invite/stop and diagnostic read-only Catalog routes.
 - Inspector, Build, the adopted UIkit source and Docker remain supported.
 
 ## Preserve these contracts
@@ -57,7 +57,7 @@ The conversation header shows a small, muted countdown (Demo ends in 10:00) imme
 - Keep products and cart on the storefront during and after a voice session. Keep transcripts available separately.
 - Keep FAQ in the upper-right header beside Inspector. Open it only on request in a right-side drawer. Preserve keyboard focus, Escape/backdrop dismissal and internal scrolling.
 - Place Build Now beside the start action, in the active voice dock and beside Start again after the session.
-- Use the platform fillerWords configuration for waiting feedback: static phrases after a 1500 ms response wait. Keep failureMessage separate. Tool waits reuse the same configuration; do not add a second LLM request to generate fillers.
+Keep tool results on the managed model turn. Static fillers are disabled after a live regression. Do not inject separate Speak requests. Use DisplayProducts to generate panels from server-validated IDs.
 - Use synchronous HTTP tools for Shopify MCP: the native MCP validator rejects successful structuredContent-only replies that omit content. The adapter supplies UCP metadata; the inline adapter defaults the delivery country to US and accepts currency preferences when supplied. An empty price object represents an uncapped search. Preserve typed object substitution for price filters.
 - Keep real Shopify diagnostics read-only. Only simulated cart changes and checkout review are supported.
 - Use fresh Catalog replies, no-store requests/responses and original merchant image URLs. Do not cache results, re-host images or copy live listings into fixtures.

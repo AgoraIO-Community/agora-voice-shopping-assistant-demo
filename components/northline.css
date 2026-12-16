@@ -1,34 +1,63 @@
-html.agent-ui-root .demo-workspace.demo-workspace-ready {
-  min-height: auto;
-  grid-template-columns: 1fr 180px;
-  gap: 16px;
+.shop-stage { display:grid; width:min(100%,1400px); margin:0 auto; grid-template-columns:minmax(0,1fr) minmax(370px,32%); gap:32px; align-items:start; padding:22px 3vw; }
+html.agent-ui-root .shop-stage .demo-workspace { grid-area:1/2; display:flex; flex-direction:column-reverse; min-height:0; gap:12px; position:sticky; top:12px; padding:20px; background:#181b23; border:1px solid #ffffff1a; border-radius:24px; }
+.shop-stage .demo-main-content {width:100%}
+.shop-stage .demo-sidebar {width:100%;padding:0}
+.shop-stage .demo-agent {height:auto}
+.shop-stage .demo-signal-canvas {height:110px}
+.shop-stage .demo-agent-copy {margin:0}
+.shop-stage .demo-session {height:min(600px,68dvh)}
+.shop-stage .demo-session-heading {gap:6px; flex-wrap:wrap; margin-bottom:6px}
+.shop-stage .demo-session-heading > div:first-child, .shop-stage :is(.demo-features,.demo-built-with) {display:none}
+html.agent-ui-root .shop-stage .demo-welcome h2 {font-size:1.4rem}
+.shop-stage .demo-lead {margin:10px 0; line-height:1.45}
+.shop-stage .demo-welcome-actions {margin:12px 0;flex-wrap:wrap}
+.northline { grid-area:1/1; min-width:0; overflow-wrap:anywhere; padding:4px; }
+.nl-bar,.northline nav,.northline form,.nl-line {display:flex;gap:8px;align-items:center}
+.nl-bar {justify-content:space-between;flex-wrap:wrap}
+.nl-bar strong {font-size:1.55rem;letter-spacing:-.04em}
+.northline nav {overflow:auto;padding:4px 2px;margin-top:12px}
+.northline nav button {white-space:nowrap}
+.northline h2 {font-size:clamp(1.4rem,2.3vw,2rem);letter-spacing:-.04em;margin:12px 0 18px}
+.northline p,.northline small {display:block;color:#b8c2d1;margin:8px 0;line-height:1.45}
+.northline small {font-size:12px;letter-spacing:.02em}
+.nl-bar small {margin:0}
+.northline :is(button,input) {border:1px solid #ffffff30; padding:9px 14px;border-radius:24px;min-height:42px;font-size:14px}
+.northline button {cursor:pointer}
+.northline button:disabled {opacity:.5;cursor:default}
+.northline button:hover:enabled,.northline button[aria-pressed=true] {box-shadow:inset 0 0 0 1px #8ed5fc;color:#8ed5fc}
+.northline form {min-width:0}
+.northline input {flex:1;min-width:0;width:170px}
+.nl-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px 16px}
+.nl-detail,.nl-compare {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.nl-grid article {display:flex;flex-direction:column;align-items:flex-start}
+.northline .nl-card {width:100%;padding:0;text-align:left;border:0;border-radius:14px;overflow:hidden}
+.nl-card strong,.nl-card span {display:block;font-size:16px}
+.nl-card span {margin-top:4px}
+.nl-photo {display:block;width:100%;aspect-ratio:1;border-radius:14px;background:#ecebe8 center/contain no-repeat;color:#444;transition:filter .2s}
+.nl-card:hover .nl-photo {filter:brightness(.92)}
+.northline .nl-compare-btn {padding:6px 0;border:0;color:#94c9fd;font-size:13px}
+.northline .nl-primary,.northline .nl-primary:hover:enabled,.northline nav button[aria-pressed=true] {background:#b5e2ff;color:#10273b}
+.nl-detail button,.nl-line,.nl-grid article>button:last-child {margin:6px 4px 6px 0}
+.nl-line {border-bottom:1px solid #ffffff20;flex-wrap:wrap;padding:10px 0}
+.nl-line strong {margin-right:auto}
+@media(max-width:1060px){.nl-grid {grid-template-columns:repeat(2,minmax(0,1fr))}.northline form{order:3;width:100%}}
+@media(max-width:840px){
+  .shop-stage {display:flex;flex-direction:column;padding:8px 14px;gap:14px}
+  html.agent-ui-root .shop-stage .demo-workspace {position:static;padding:12px}
+  .shop-stage .demo-sidebar {display:none}
+  .shop-stage .demo-session:not(.demo-session-ended) {height:220px}
+  .shop-stage .demo-welcome,.shop-stage .demo-lead {text-align:left}
+  .shop-stage .demo-welcome-actions {display:flex;flex-direction:row;gap:6px}
+  .northline {width:100%}
+  .nl-grid {gap:12px}
+  .nl-detail {grid-template-columns:1fr}
+  .nl-detail .nl-photo {width:min(100%,250px);margin:auto}
+  .northline :is(button,input){padding:8px 12px}
 }
-.demo-workspace-ready :is(.demo-features, .demo-built-with) { display: none; }
-html.agent-ui-root .demo-welcome h2 { font-size: 1.6rem; }
-.northline { width: min(100%, 1280px); margin: 0 auto; padding: 24px; border-top: 1px solid #ffffff21; }
-.northline h2 { font-size: 2rem; letter-spacing: -.04em; }
-.northline h2 span, .northline p { color: #b6bfcc; }
-.northline h3 { font-size: 1.25rem; margin-top: 16px; }
-.northline p { margin: 8px 0 14px; }
-.nl-layout { display:grid; grid-template-columns: minmax(0,1fr) 320px; gap:24px; align-items:start; }
-.nl-layout aside { background:#191d24; border-radius:18px; padding:18px; position:sticky; top:12px; }
-.nl-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr)); gap:12px; }
-.northline :is(button,input) { border:1px solid #ffffff40; padding:9px; border-radius:10px; margin:4px; min-height:44px; }
-.northline button { cursor:pointer; }
-.northline button:disabled { opacity:.55; cursor:default; }
-.northline button:hover:enabled, .northline button[aria-pressed=true] { outline:2px solid #8ed5fc; }
-.northline form { display:flex; margin-bottom:12px; }
-.northline input { flex:1; min-width:0; }
-.nl-grid button { background:#222630; text-align:left; margin:0; }
-.nl-grid small { display:block; color:#bec7d3; }
-.northline svg { width:100%; height:clamp(108px, 25vw, 172px); background:linear-gradient(130deg,#eaf1f7,#afc4d4); border-radius:8px; margin-bottom:12px; }
-.nl-grid button:nth-child(3n+2) svg { background:linear-gradient(120deg,#faf1dd,#dac3aa); }
-.nl-grid button:nth-child(3n) svg { background:linear-gradient(120deg,#e3f6f5,#9fbdb7); }
-.nl-primary { background:#b5e2ff; color:#152738; width:96%; }
-@media(max-width:760px) {
-  html.agent-ui-root .demo-workspace.demo-workspace-ready, .nl-layout { grid-template-columns:minmax(0,1fr); }
-  .demo-workspace-ready .demo-sidebar { display:none; }
-  .northline { padding:16px; }
-  .nl-grid { grid-template-columns:repeat(2,minmax(0,1fr)); max-height:55dvh; overflow:auto; padding:4px; }
-  .nl-layout aside { position:static; }
+@media(max-width:840px){
+  .northline:not([data-panel=browse]) :is(form,nav) {display:none}
+  .northline:not([data-panel=browse]) h2 {margin:8px 0}
+  .shop-stage .demo-session-meta {flex-direction:row;align-items:center}
 }
+.nl-back {display:none}
+@media(max-width:840px){.nl-back {display:block;float:right;margin-top:-48px}.northline:not([data-panel=browse]) h2 {padding-right:115px;min-height:44px}}

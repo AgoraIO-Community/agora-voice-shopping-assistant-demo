@@ -4,9 +4,9 @@
 
 ## Northline 開発版
 
-架空のヘッドホン12製品をマイクなしで閲覧できます。色を選んでカートに追加し、模擬チェックアウトを確認できます。米ドル表示で、決済や注文は発生しません。カートは単一プロセスで最大1時間保持され、再起動で消えます。
+架空の生活用品、旅行用品、オーディオ製品の計9点をマイクなしで閲覧できます。色を選んでカートに追加し、模擬チェックアウトを確認できます。米ドル表示で、決済や注文は発生しません。カートは単一プロセスで最大1時間保持され、再起動で消えます。
 
-Node 24 と pnpm 9.15.9 で `pnpm install --frozen-lockfile`、`pnpm dev` を実行します。音声には `env.local.example` を未作成の `.env.local` にコピーし、`NEXT_PUBLIC_AGORA_APP_ID` とサーバー専用の `NEXT_AGORA_APP_CERTIFICATE` を設定します。`SHOPPING_TOOL_ORIGIN` は同じプロセスに届く公開 HTTPS オリジンにしてください。再起動し Talk to Jamie を選び、英語で話します。オフライン検証は `pnpm verify:store` です。複数プロセスへの配備や Shopify 開発ストアは未対応です。
+Node 24 と pnpm 9.15.9 で `pnpm install --frozen-lockfile`、`pnpm dev` を実行します。音声には `env.local.example` を未作成の `.env.local` にコピーし、`NEXT_PUBLIC_AGORA_APP_ID` とサーバー専用の `NEXT_AGORA_APP_CERTIFICATE` を設定します。`SHOPPING_TOOL_ORIGIN` は同じプロセスに届く公開 HTTPS オリジンにしてください。再起動し Talk to Jamie を選び、英語で話します。オフライン検証は `pnpm verify:store` です。単一プロセスで実行します。任意で SHOPIFY_STORE_DOMAIN（myshopify.com ドメイン）と SHOPIFY_STOREFRONT_ACCESS_TOKEN（商品読み取り用の公開トークン）を設定し再起動します。新しいカートごとに公開済みの米ドル商品を最大24点、各12種類まで読み込みます。音声でおすすめと比較を表示できます。商品情報はモデルに送信されるため、公開サンプルのみ使用してください。カートと決済は模擬動作です。
 
 [Recipe](RECIPE.md) · [Architecture](ARCHITECTURE.md) · [Third-party notices](THIRD_PARTY_NOTICES.md) · [License](LICENSE)
 

@@ -36,7 +36,7 @@ try {
     body: JSON.stringify({ action: 'read' }),
   });
   assert.equal(shop.status, 200);
-  assert.equal((await shop.json()).store.results.length, 12);
+  assert.equal((await shop.json()).store.results.length, 9);
   assert.match(shop.headers.get('set-cookie') ?? '', /northline=/);
   const response = await fetch(origin + check.path, {
     method: check.method,

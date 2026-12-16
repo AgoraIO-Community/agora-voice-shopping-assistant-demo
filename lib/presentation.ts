@@ -4,13 +4,13 @@ export type { ScenarioPresentation } from '@/types/presentation';
 export const presentation: ScenarioPresentation = {
   "id": "10-voice-shopping",
   "name": "Voice Shopping Assistant",
-  "purpose": "Explore Northline headphones by voice or click",
-  "summary": "Ask Jamie to compare two pairs, find a fit for your budget or update your cart.",
+  "purpose": "Shop by voice or click",
+  "summary": "Ask Jamie to compare products, find a gift or update your cart.",
   "featuresHeading": "In this conversation",
   "features": [
     {
       "icon": "search",
-      "title": "Northline headphones"
+      "title": "Personalized product picks"
     },
     {
       "icon": "scale",

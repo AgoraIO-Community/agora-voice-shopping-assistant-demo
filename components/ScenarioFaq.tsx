@@ -11,7 +11,7 @@ import {
 const questions = [
   { question: 'Do I need a microphone?', answer: 'Browse, choose colors and edit your cart anytime. Choose Talk to Jamie and allow microphone access for an optional ten-minute conversation in English.' },
   { question: 'What can I ask?', answer: 'Try “Compare Drift and Relay for calls” or select a color and ask “Add this one to my cart.” Voice access to the store requires a configured public HTTPS tool origin.' },
-  { question: 'Can I buy these headphones?', answer: 'Northline products, USD prices and checkout are simulated. No payment or order is possible. Your demo cart expires after one hour or when the server restarts.' },
+  { question: 'Can I buy these products?', answer: 'The cart and checkout are simulated. No payment or order is possible. Your demo cart expires after one hour or when the server restarts.' },
 ];
 
 export function ScenarioFaq() {

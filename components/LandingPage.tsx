@@ -380,6 +380,7 @@ export default function LandingPage() {
       <Dialog open={feedbackPlacement !== null} onOpenChange={open => { if (!open) setFeedbackPlacement(null); }}>
         {feedbackPlacement ? <FeedbackDrawer placement={feedbackPlacement} hadSession={ended || showConversation} /> : null}
       </Dialog>
+      <div className="shop-stage">
       <ConversationWorkspace
         scenario={scenario}
         activity={
@@ -499,6 +500,7 @@ export default function LandingPage() {
         )}
       </ConversationWorkspace>
       <Northline refresh={storeRefresh} ready={setStoreReady} />
+      </div>
       <ScenarioInspector
         scenario={scenario}
         snapshot={inspection}

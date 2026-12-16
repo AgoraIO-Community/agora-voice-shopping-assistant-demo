@@ -74,27 +74,9 @@ export async function POST(request: NextRequest) {
     // Omit vendor API keys for supported models — AgentKit infers reseller presets on start (see Agora Console / billing).
     const agent = new Agent({
       client,
-      instructions: tools.length ? instructions : 'You are Jamie at Northline. Explain briefly that store access is offline. Offer general headphone advice only. Never claim to see the selection, prices or cart.',
+      instructions: tools.length ? instructions : 'You are Jamie at Northline. Explain briefly that store access is offline. Offer general shopping advice only. Never claim to see the selection, prices or cart.',
       greeting: greeting,
-      failureMessage: 'Please wait a moment.',
-      fillerWords: {
-        enable: true,
-        trigger: {
-          mode: 'fixed_time',
-          fixed_time_config: { response_wait_ms: 1500 },
-        },
-        content: {
-          mode: 'static',
-          static_config: {
-            phrases: [
-              'Okay, let me take a look.',
-              "Hmm, let's see.",
-              'Let me think for a second.',
-            ],
-            selection_rule: 'shuffle',
-          },
-        },
-      },
+      failureMessage: 'I couldn’t complete that request. Please try again.',
       // VAD controls how the agent detects the start and end of a user's turn.
       turnDetection: {
         config: {
@@ -115,7 +97,7 @@ export async function POST(request: NextRequest) {
         },
       },
       // RTM is required for transcript events in the browser client.
-      // Read-only HTTP tools call Shopify MCP and preserve its structuredContent-only replies.
+      // Signed HTTP tools return store results to the ongoing model turn.
       advancedFeatures: { enable_rtm: true, enable_tools: true },
       // Required for browser RTM events:
       // - data_channel: 'rtm' enables RTM delivery path for state/metrics/errors
@@ -145,12 +127,12 @@ export async function POST(request: NextRequest) {
         new OpenAI({
           model: RUNTIME_PROFILE.reasoning.model,
           greetingMessage: greeting,
-          failureMessage: 'Please wait a moment.',
+          failureMessage: 'I couldn’t complete that request. Please try again.',
           maxHistory: LLM_HISTORY_MESSAGES,
           tools,
           params: {
             max_tokens: 1024,
-            temperature: 0.7,
+            temperature: 0.2,
             top_p: 0.95,
           },
         }),
@@ -160,10 +142,10 @@ export async function POST(request: NextRequest) {
         //   url: requireEnv('NEXT_LLM_URL'),
         //   model: 'gpt-4o-mini',
         //   greetingMessage: greeting,
-        //   failureMessage: 'Please wait a moment.',
+        //   failureMessage: 'I couldn’t complete that request. Please try again.',
         //   maxHistory: LLM_HISTORY_MESSAGES,
         //   maxTokens: 1024,
-        //   temperature: 0.7,
+        //   temperature: 0.2,
         //   topP: 0.95,
         // }),
       )

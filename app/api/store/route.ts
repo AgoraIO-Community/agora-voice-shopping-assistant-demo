@@ -1,3 +1,4 @@
+import { catalog } from '@/lib/storefront-source';
 import { NextRequest, NextResponse } from 'next/server';
 import { apply, cartFor, cookieName, lifetime, openCart, view } from '@/lib/northline-store';
 import { publishShoppingEvent, readShoppingTicket } from '@/lib/shopping-tool-delivery';
@@ -15,12 +16,26 @@ export async function POST(request: NextRequest) {
   if (!input || typeof input.action !== 'string') return NextResponse.json({ error: 'Invalid request' }, { status: 400 });
   let key = voice?.key ?? request.cookies.get(cookieName)?.value;
   const create = !voice && input.action === 'read' && !cartFor(key);
-  if (create) key = openCart();
+  if (create) {
+    const items = await catalog().catch(() => null);
+    if (!items?.length) return NextResponse.json({ error: 'Check Shopify settings and published USD products.' }, { status: 503 });
+    key = openCart(items, process.env.SHOPIFY_STORE_DOMAIN?.trim() ? 'Shopify' : 'Northline');
+  }
   const cart = cartFor(key);
   if (!cart || !key) return NextResponse.json({ error: 'Cart unavailable. Reload the page.' }, { status: create ? 503 : 410 });
-  const error = apply(cart, input);
+  const error = apply(cart, input, Boolean(voice));
   if (voice && !error && input.action !== 'read') await publishShoppingEvent(voice.channel, { type: 'store.changed' });
-  const response = NextResponse.json({ error, store: view(cart) }, { status: error && !voice ? 409 : 200 });
+  const store = view(cart);
+  if (voice) {
+    const {revision, panel, selected, variant, lines, subtotal, results} = store;
+    return NextResponse.json({ error, store: {
+      revision, panel, selected: selected?.id, variant, lines, subtotal,
+      results: results.map(p => p.id),
+      catalog: input.action === 'read' ? cart.items.map(({id,name,category,feature,variants}) =>
+        ({id,name,category,feature,variants: variants.filter(v => v.available)})) : undefined,
+    } });
+  }
+  const response = NextResponse.json({ error, store }, { status: error ? 409 : 200 });
   if (create) response.cookies.set(cookieName, key, {
     httpOnly: true, sameSite: 'strict', secure: request.nextUrl.protocol === 'https:', path: '/', maxAge: lifetime,
   });
