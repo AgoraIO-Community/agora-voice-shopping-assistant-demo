@@ -6,6 +6,7 @@ import { groupToolRuns, toolRunStatus, toolRunSummary } from '../lib/tool-runs';
 const secret = 'fedcba9876543210fedcba9876543210';
 process.env.NEXT_PUBLIC_AGORA_APP_ID = '0123456789abcdef0123456789abcdef';
 process.env.NEXT_AGORA_APP_CERTIFICATE = secret;
+process.env.SHOPPING_DECISIONS_DB_PATH = ':memory:';
 
 async function main() {
   const { POST: crm } = await import('../app/api/crm/route');
@@ -78,6 +79,8 @@ async function main() {
     assert.equal(button.body.leadId, approved.body.leadId, 'A retry and an unrelated input ref both resolve only the signed request.');
     assert.equal((await call({ decision: 'prepare' }, requested.decisionTicket)).status, 400);
     assert.equal((await call({ decision: 'decline' }, resultOf(5).metadata.approval!.decisionTicket!)).body.status, 'declined');
+    assert.equal((await call({ decision: 'decline' }, requested.decisionTicket)).status, 409);
+    assert.equal((await call({ ...prepare, decision: 'approve', followUpRef: second.body.followUpRef })).body.code, 'approval_conflict');
   } finally {
     globalThis.fetch = originalFetch;
   }
@@ -85,7 +88,7 @@ async function main() {
   // Fold events into calls, then group calls into transcript runs.
   let calls: ToolCallState[] = [];
   for (const event of [...events].reverse()) calls = updateToolCalls(calls, event);
-  assert.equal(calls.length, 9, 'Out-of-order events still produce one call per toolCallId.');
+  assert.equal(calls.length, 11, 'Out-of-order events still produce one call per toolCallId.');
   assert.ok(calls.every(call => call.name !== 'tool' && call.result && call.ended), 'Every call is complete after all events arrive.');
   assert.deepEqual(calls.map(call => call.startedAt), [...calls].map(call => call.startedAt).sort((a, b) => a - b));
 
@@ -97,8 +100,8 @@ async function main() {
   const messages = [{ id: 'agent-greeting', createdAt: 5_000 }, { id: 'user-1', createdAt: 9_000 }, { id: 'user-2', createdAt: 10_200 }];
   const runs = groupToolRuns(timed, messages);
   assert.deepEqual(runs.map(run => run.afterMessageId), ['user-1', 'user-2']);
-  assert.deepEqual(runs.map(run => run.calls.length), [2, 7]);
-  assert.equal(toolRunStatus(runs[1].calls, decisions), 'succeeded');
+  assert.deepEqual(runs.map(run => run.calls.length), [2, 9]);
+  assert.equal(toolRunStatus(runs[1].calls, decisions), 'failed');
   assert.match(toolRunSummary(runs[0].calls), /^2 tool calls · \d+(\.\d)? m?s$/);
 
   const accountCall = calls.find(call => call.name === 'LookupProspectAccount');

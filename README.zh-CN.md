@@ -193,3 +193,5 @@ Shopify Global Catalog 提供当前商家商品信息。请在商家网站核对
 - **[Recipes](https://recipes.agora.io/)：** 探索更多 Agora 演示与集成。
 - **[Docs](https://docs.agora.io/en/ai)：** 学习构建和扩展语音 Agent。
 - **[Console](https://console.agora.io/)：** 创建项目，管理凭据和用量。
+
+本地 CRM 审批使用 Node 24 的 SQLite，可通过 `SHOPPING_DECISIONS_DB_PATH` 指定数据库文件。Vercel 部署须配置支持 EVAL 的 Redis HTTPS REST 地址 `SHOPPING_DECISIONS_REDIS_URL` 和令牌 `SHOPPING_DECISIONS_REDIS_TOKEN` 才能提交审批。仅保存有时效的会话摘要键和决定。商品比较支持下载市场和商品变体 ID。
