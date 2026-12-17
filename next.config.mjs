@@ -5,6 +5,7 @@ const rootDir = dirname(fileURLToPath(import.meta.url));
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  devIndicators: false,
   distDir: process.env.NEXT_DIST_DIR || '.next',
   output: 'standalone',
   images: {

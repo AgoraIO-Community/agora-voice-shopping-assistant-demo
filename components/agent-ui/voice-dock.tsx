@@ -1,8 +1,8 @@
 'use client';
 
 // Adapted from shczhen/agent-ui ui/agent/voice-dock.tsx (revision 87f2dd6).
-import type { MouseEventHandler, ReactNode } from 'react';
-import { MessageSquareText, Mic, MicOff, PhoneOff } from 'lucide-react';
+import type { ReactNode } from 'react';
+import { MessageSquareText, Mic, MicOff, X } from 'lucide-react';
 import { Button, Surface, cn } from '@/ui';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import type { VoiceState } from '@/components/status';
@@ -26,7 +26,6 @@ export interface VoiceDockProps {
   micPending?: boolean;
   onToggleVoice: () => void;
   onEnd: () => void;
-  onBuild: MouseEventHandler<HTMLButtonElement>;
   className?: string;
 }
 
@@ -40,7 +39,6 @@ export function VoiceDock({
   micPending = false,
   onToggleVoice,
   onEnd,
-  onBuild,
   className,
 }: VoiceDockProps) {
   const micEnabled = microphoneState === 'on';
@@ -77,14 +75,6 @@ export function VoiceDock({
         </Tooltip>
         <Tooltip>
           <TooltipTrigger asChild>
-            <Button icon variant="secondary" disabled={ending || state === 'ended'} aria-label="End voice session" onClick={onEnd}>
-              <PhoneOff aria-hidden="true" />
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent>End session</TooltipContent>
-        </Tooltip>
-        <Tooltip>
-          <TooltipTrigger asChild>
             <Button
               icon
               variant="secondary"
@@ -98,7 +88,14 @@ export function VoiceDock({
           </TooltipTrigger>
           <TooltipContent>{transcriptLabel}</TooltipContent>
         </Tooltip>
-        <Button variant="primary" onClick={onBuild}>Build Now</Button>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button className="nl-end" icon variant="secondary" disabled={ending || state === 'ended'} aria-label="End conversation" onClick={onEnd}>
+              <X aria-hidden="true" />
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent>End conversation</TooltipContent>
+        </Tooltip>
       </div>
     </Surface>
   );

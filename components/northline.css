@@ -1,0 +1,409 @@
+/* Two independent surfaces. Only the catalog and transcript scroll during a call. */
+.demo-shell {
+  --night: #101421;
+  --surface: #1d2537;
+  --stroke: #404d66;
+  --line: #ffffff21;
+  --ink: #f3f6ff;
+  --soft: #b3bfd5;
+  --sky: #a9dcff;
+  height: 100dvh;
+  min-height: 0;
+  background: var(--night); color: var(--ink);
+}
+html.agent-ui-root .demo-shell .demo-header {
+  flex: none; padding: 12px clamp(20px, 2.5vw, 52px); gap: 12px;
+  border-bottom: 1px solid var(--line); background: var(--night);
+}
+.demo-shell .demo-brand img { width: 78px }
+.demo-shell .demo-identity { border-left: 1px solid #ffffff35; padding-left: 16px }
+.demo-shell .demo-identity p { color: #b4bbcd; margin: 0; line-height: 16px; font-size: 12px }
+.demo-shell .demo-header-actions .ag-button { font-size: 13px }
+.shop-stage {
+  display: grid; flex: 1; min-height: 0;
+  grid-template-columns: clamp(375px, 35vw, 610px) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+}
+.nl-intro {
+  display: flex; flex-direction: column; align-items: center; text-align: center;
+  overflow-y: auto; background: radial-gradient(ellipse 95% 50% at 50% 29%, #191f39, transparent);
+}
+.nl-invite { width: 100%; margin-block: auto; padding-block: 12px 24px }
+.nl-wave {
+  height: clamp(142px, 31dvh, 344px); background: url(/northline/voice.webp) center / auto 100% no-repeat;
+  mask-image: linear-gradient(transparent, black 15% 85%, transparent); margin-bottom: clamp(12px, 2vh, 32px); pointer-events: none;
+}
+.nl-invite h2 {
+  margin: auto; font-size: clamp(41px, 3.6vw, 64px); line-height: 1.03;
+  max-width: 8em; font-weight: 600; letter-spacing: -.053em; text-wrap: balance;
+}
+.nl-invite > p {
+  font-size: clamp(16px, 1.22vw, 20px); line-height: 1.52; margin: 18px auto 0;
+  max-width: min(85%, 21em); color: #c0c7d9; text-wrap: balance;
+}
+.nl-invite > p[role="alert"] { color: #ffb6be; font-size: 14px }
+.nl-invite .nl-talk.ag-button {
+  margin-top: clamp(22px, 3.4dvh, 40px); height: 56px; min-width: min(74%, 264px);
+  font-size: 18px; font-weight: 600; gap: 10px; border: none; border-radius: 32px;
+  background: var(--sky); color: #081423; box-shadow: 0 0 32px #5caff818;
+}
+.nl-invite .nl-talk.ag-button svg { width: 21px; height: 21px }
+.nl-invite .nl-talk.ag-button:hover { background: #c9eaff }
+.nl-suggestion { font-size: 14px; margin: clamp(28px, 5.4dvh, 70px) auto 0; padding: 0 20px; color: #e3e7f6 }
+.nl-suggestion > span { color: #a1acc5; font-size: 13px }
+.nl-suggestion div { margin-top: 5px; display: flex; align-items: center; gap: 10px; justify-content: center }
+.nl-suggestion button {
+  border: 1px solid #ffffff40; border-radius: 50%; width: 30px; height: 30px; display: grid; place-items: center; flex: none;
+}
+.nl-suggestion button:hover { background: #ffffff26 }
+.nl-intro .demo-use-case-request { margin: 0; padding: 16px 15px 24px; color: #9faac3; font-size: 12px }
+.nl-intro .demo-use-case-request button { color: #c4cede }
+
+/* Voice activity, the UIkit transcript and its dock share one column. */
+html.agent-ui-root .shop-stage .demo-workspace {
+  padding: clamp(16px, 2.2vw, 40px); grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr); align-content: stretch; min-height: 0;
+  gap: 18px; overflow: auto; background: radial-gradient(ellipse 90% 32% at 50% 0, #1a2140, transparent);
+}
+.shop-stage .demo-workspace .demo-sidebar { grid-area: 1 / 1; position: static; padding: 0; width: auto }
+.shop-stage .demo-workspace .demo-main-content { grid-area: 2 / 1; min-height: 0 }
+.shop-stage .demo-workspace .demo-agent-control { top: 0; right: 0 }
+.shop-stage .demo-workspace .demo-agent { display: flex; justify-content: center; align-items: center; flex-wrap: wrap }
+.shop-stage .demo-workspace .demo-agent::before {
+  content: ''; width: 100%; height: clamp(88px, 17dvh, 202px);
+  background: url(/northline/voice.webp) center / auto 100% no-repeat;
+  mask-image: radial-gradient(ellipse closest-side, black 55%, transparent 100%);
+  max-width: 29dvh; margin-inline: calc((100% - min(29dvh,100%)) / 2);
+}
+.shop-stage .demo-workspace .demo-signal-canvas {
+  --foreground: transparent; --signal-cyan: #ae98ff; --signal-blue: #83cdff;
+  height: 40px; width: 114px;
+}
+.shop-stage .demo-workspace .demo-agent-copy { position: static; clip-path: none; width: auto; height: auto }
+.shop-stage .demo-agent-copy h2 { color: var(--sky); font-size: 16px }
+.shop-stage .demo-agent-copy p { margin: 3px 0 0; font-size: 11px }
+.shop-stage .demo-session { height: 100%; margin: 0 }
+html.agent-ui-root .shop-stage .demo-session-heading {
+  padding: 0 0 10px; gap: 4px; flex-wrap: wrap; flex-direction: row; align-items: center;
+  border-bottom: 1px solid #ffffff24; margin-bottom: 5px;
+}
+html.agent-ui-root .shop-stage .demo-session-heading h2 { font-size: 17px; font-weight: 500; letter-spacing: -.02em }
+.shop-stage .demo-session-meta { gap: 5px; flex-direction: row; align-items: center }
+.shop-stage .demo-session-timer[data-urgent="true"] { color: #ffba8f }
+.shop-stage .demo-session-feedback:empty { display: none }
+.shop-stage .demo-session-feedback { overflow: auto; max-height: 28%; margin: 0 }
+.shop-stage .demo-transcript-host { min-height: 62px }
+.shop-stage .demo-hidden-transcript { margin: auto; justify-items: center }
+.shop-stage .demo-session-meta button { font-size: 12px; padding: 6px 3px }
+.shop-stage .demo-session #connection-details-panel { max-width: min(86vw, 318px); max-height: 36dvh; overflow-y: auto }
+html.agent-ui-root .shop-stage .demo-conversation [data-slot="bubble-content"] { font-size: 15px; line-height: 1.53; overflow-wrap: anywhere }
+html.agent-ui-root .shop-stage .demo-conversation [data-variant="tinted"] [data-slot="bubble-content"] {
+  background: #263653; color: #eff7ff; border-radius: 15px 15px 4px 15px;
+}
+html.agent-ui-root .shop-stage .demo-voice-dock { width: fit-content; border-radius: 40px; background: #1c2131 }
+html.agent-ui-root .shop-stage .demo-voice-dock-call { gap: 8px; flex-wrap: nowrap }
+.shop-stage .demo-voice-dock .ui-button { border-radius: 50%; height: 46px; width: 46px; background: #30384d }
+.shop-stage .demo-voice-dock .ui-button[aria-expanded="true"] { color: var(--sky); border-color: #a9dcff80 }
+.shop-stage .demo-voice-dock .nl-end { color: white; background: #ba364a }
+.shop-stage .demo-voice-dock .ui-button:hover { filter: brightness(1.28) }
+.shop-stage[data-voice="ended"] .demo-workspace { display: block }
+.shop-stage .demo-session-ended { height: auto; display: block }
+.shop-stage .demo-session-ended .demo-conversation { height: auto }
+.shop-stage .demo-session-ended [data-slot="message-scroller-viewport"] { max-height: 38dvh }
+
+/* Catalog */
+.northline {
+  --pad: clamp(24px, 3vw, 64px);
+  color-scheme: dark; box-shadow: inset 1px 0 var(--line);
+  display: flex; flex-direction: column; min-height: 0; min-width: 0;
+  font-size: 15px; line-height: 1.5; overflow-wrap: anywhere;
+}
+.northline button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; cursor: pointer }
+.northline button:disabled { opacity: .5; cursor: not-allowed }
+.northline :focus-visible, .nl-intro button:focus-visible { outline: 2px solid var(--sky); outline-offset: 2px }
+.northline .nl-shelf:focus-visible { outline-offset: -3px }
+.northline svg { flex-shrink: 0 }
+.nl-tools { padding: 0 var(--pad); flex: none; border-bottom: 1px solid var(--line) }
+.nl-bar { display: flex; align-items: center; gap: 16px; min-height: clamp(72px, 9.5dvh, 100px) }
+.nl-brand { margin-right: auto; font-size: 28px; font-weight: 650; letter-spacing: -.058em }
+.northline .nl-brand svg { width: 34px; height: auto }
+.northline .nl-icon svg { width: 20px; height: 20px }
+.northline .nl-cart svg { width: 18px; height: 18px }
+.nl-icon { width: 40px; height: 40px; border-radius: 50% }
+.nl-icon:hover, .nl-line-controls button:hover, .nl-line-product:hover { background: var(--surface) }
+.nl-cart { font-size: 14px; font-weight: 500; border: 1px solid var(--stroke); border-radius: 40px; height: 40px; padding: 0 12px 0 15px }
+.nl-cart b { font-size: 12px; font-weight: 500; line-height: 20px; min-width: 20px; border-radius: 50%; color: var(--night); background: var(--sky) }
+.nl-cart:hover { border-color: var(--sky) }
+.nl-search { width: 100%; display: flex; gap: 14px; align-items: center }
+.nl-search input::placeholder { color: var(--soft) }
+.nl-search input { caret-color: var(--sky); font-size: 17px; flex: 1; min-width: 0; height: 42px }
+.nl-tools nav { display: flex; overflow: auto hidden; scrollbar-width: none; gap: clamp(20px, 2.3vw, 46px) }
+.nl-tools nav button { flex: none; position: relative; padding: 5px 0 15px; color: var(--soft); font-weight: 500; white-space: nowrap }
+.nl-tools nav button[aria-pressed=true], .nl-tools nav button:hover { color: var(--sky) }
+.nl-tools nav button[aria-pressed=true]::after { position: absolute; content: ''; bottom: 0; height: 2px; width: 100%; background: currentColor }
+.nl-tools nav button:focus-visible { outline-offset: -3px }
+.nl-back { font-size: 14px; color: var(--soft); min-height: 38px; padding-bottom: 8px }
+.nl-back:hover, .nl-compare-btn:hover { text-decoration: underline; text-underline-offset: 4px }
+.nl-error, .nl-instruction { padding: 10px 14px; font-size: 14px; color: #d7ecff; background: #213857; display: flex; gap: 10px; justify-content: space-between }
+.nl-error { color: #ffcfda; background: #482333 }
+.nl-instruction { margin-inline: calc(-1 * var(--pad)); padding-inline: var(--pad) }
+.nl-instruction button, .nl-error button { text-decoration: underline }
+.nl-wait { margin: auto; color: var(--soft) }
+.nl-shelf { flex: 1; min-height: 0; overflow: auto; padding: clamp(20px, 3dvh, 40px) var(--pad) 0; overscroll-behavior: contain }
+.nl-shelf > h2, .nl-detail h2 { font-weight: 600; font-size: clamp(26px, 2.1vw, 42px); letter-spacing: -.04em; line-height: 1.16; margin-bottom: 22px }
+.nl-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(18px, 2.7vh, 38px) clamp(14px, 1.55vw, 30px) }
+.nl-grid article { display: flex; flex-direction: column; min-width: 0 }
+.northline .nl-card { width: 100%; display: block; text-align: left }
+.nl-studio {
+  display: grid; place-items: center; aspect-ratio: 1.18; width: 100%;
+  background: radial-gradient(ellipse at 48% 30%, #354159, #242d40 70%, var(--surface));
+  box-shadow: inset 0 0 0 1px #ffffff0d;
+  overflow: hidden; border-radius: 14px; isolation: isolate;
+}
+.nl-photo {
+  display: grid; place-items: center; height: 90%; max-width: 100%; aspect-ratio: 1;
+  background: center / contain no-repeat; transition: transform .3s ease;
+}
+.nl-studio[data-tile] .nl-photo {
+  mask-image: url(/northline/silhouettes.svg);
+  mask-size: 300% 300%;
+  mask-repeat: no-repeat;
+}
+/* The base of each silhouette sits at a different height in the sheet. */
+.nl-studio[data-tile] { position: relative }
+.nl-studio[data-tile]::before {
+  content: ''; position: absolute; height: 90%; max-width: 100%; aspect-ratio: 1;
+  background: radial-gradient(ellipse var(--floor, 34% 5%) at 50% var(--base, 90%), #040817bd, transparent);
+}
+.nl-studio[data-tile="0"] { --base: 94% }
+.nl-studio[data-tile="2"] { --base: 82% }
+.nl-studio[data-tile="3"] { --floor: 26% 4% }
+.nl-studio[data-tile="4"] { --base: 82%; --floor: 48% 5% }
+.nl-studio[data-tile="5"] { --base: 75%; --floor: 43% 5% }
+.nl-studio[data-tile="6"] { --base: 80% }
+.nl-studio[data-tile="7"] { --floor: 25% 5% }
+.nl-studio[data-tile="8"] { --base: 89%; --floor: 36% 6% }
+@media (min-width: 961px) {
+  .nl-detail .nl-studio[data-tile]::before { height: auto; width: 94% }
+}
+/* A brighter studio backdrop keeps charcoal finishes legible. */
+.nl-studio:is([data-tile="5"], [data-tile="7"], [data-tile="8"]) {
+  background: radial-gradient(ellipse at 50% 42%, #56637b, #303b51 70%, #242d40);
+}
+.nl-card:hover .nl-photo { transform: scale(1.045) }
+.nl-price { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 1px 6px; font-size: 16px; margin-top: 12px }
+.nl-price strong, .nl-line strong { font-weight: 550; font-size: 17px; letter-spacing: -.025em }
+.nl-extras { display: flex; justify-content: space-between; align-items: center; margin-top: auto; padding-top: 2px }
+.nl-swatches { display: flex; margin-left: -5px }
+.nl-swatches button { width: 25px; height: 32px }
+.northline i { display: block; width: 15px; height: 15px; border-radius: 50%; box-shadow: 0 0 0 1px #ffffff47 }
+.nl-swatches button:hover i { outline: 1px solid var(--sky); outline-offset: 2px }
+.northline .nl-compare-btn { gap: 5px; font-size: 13px; color: var(--soft); min-height: 32px }
+.nl-grid [data-selected] .nl-studio { outline: 2px solid var(--sky); outline-offset: 2px }
+.northline [data-selected] .nl-compare-btn { color: var(--sky) }
+.nl-primary {
+  padding: 0 21px; min-height: 44px; border-radius: 28px;
+  background: var(--sky); color: #081423; font-size: 15px; font-weight: 500;
+}
+.nl-primary:hover:not(:disabled) { background: #c9eaff }
+.nl-grid p, .nl-detail p { line-height: 1.55; color: var(--soft); margin: 10px 0 16px }
+.northline small { color: var(--soft); font-size: 13px; display: block }
+.nl-compare { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(16px, 2vw, 42px) }
+.nl-compare .nl-studio { aspect-ratio: auto; height: clamp(175px, min(28vw, 35dvh), 500px) }
+.nl-compare .nl-price { font-size: 19px; margin-top: 20px }
+.nl-compare .nl-price strong { font-size: 23px }
+.nl-compare small { margin-top: auto }
+.nl-compare .nl-primary { align-self: flex-start; margin-top: 18px }
+.nl-detail { display: grid; grid-template-columns: 1.1fr 1fr; align-items: center; gap: 7%; padding-top: 5dvh }
+.nl-detail .nl-studio { aspect-ratio: .93 }
+.nl-detail .nl-photo { height: auto; width: 94% }
+.nl-detail h2 { margin: 7px 0 10px; font-size: clamp(30px, 2.6vw, 50px) }
+.nl-detail strong { font-size: 21px; font-weight: 500 }
+.nl-detail p { margin: 16px 0 24px; font-size: 16px }
+.nl-detail fieldset { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 24px }
+.nl-detail legend { font-weight: 500; margin-bottom: 10px }
+.nl-detail fieldset button, .nl-line-controls { min-height: 38px; border: 1px solid var(--stroke); border-radius: 28px; font-size: 14px; padding: 0 15px }
+.nl-detail fieldset button[aria-pressed=true] { border-color: var(--sky); color: var(--sky); background: #213857 }
+.nl-detail fieldset button:hover:not(:disabled) { border-color: var(--sky) }
+.nl-detail .nl-primary { width: 100%; min-height: 50px }
+.nl-line { border-bottom: 1px solid var(--line); padding: 16px 0; display: flex; gap: 24px; align-items: center }
+.nl-line-product { margin-right: auto; text-align: left }
+.nl-line-product .nl-studio { width: 86px; aspect-ratio: 1; margin-right: 10px; flex: none }
+.nl-line-controls { display: flex; align-items: center; gap: 6px; padding: 0; font-variant-numeric: tabular-nums }
+.nl-line-controls button { width: 36px; height: 36px; border-radius: 50% }
+.nl-summary { margin: 26px 0 20px auto; width: min(100%, 380px); padding: 24px; background: var(--surface); border-radius: 14px }
+.nl-summary h3 { font-size: 20px; font-weight: 550; letter-spacing: -.03em }
+.nl-summary div { display: flex; justify-content: space-between; margin: 15px 0; font-size: 17px }
+.nl-summary button { width: 100% }
+.nl-summary small { margin-top: 10px; text-align: center }
+.nl-summary p { color: #93e6cb }
+.nl-summary svg { display: inline }
+.nl-footer { font-size: 13px; color: var(--soft); margin: 32px 0 0; padding: 18px 0; border-top: 1px solid var(--line) }
+
+@media (max-width: 1120px) {
+  .nl-grid:not(.nl-compare) { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+  .nl-detail { gap: 22px }
+  .nl-line { gap: 10px }
+  .demo-shell .demo-header-actions { gap: 4px }
+  .demo-shell .demo-header-actions .ag-button { font-size: 12px; padding-inline: 7px }
+}
+@media (max-width: 960px) {
+  .shop-stage { grid-template-columns: 352px minmax(0, 1fr) }
+  .demo-shell .nl-recipe-label { display: none }
+  .demo-shell .demo-brand img { width: 60px }
+  .northline { --pad: 18px }
+  .nl-bar { gap: 6px }
+  .nl-price { font-size: 15px }
+  .nl-price strong { font-size: 16px }
+  .nl-detail { grid-template-columns: minmax(0, 1fr); padding-top: 0 }
+  .nl-detail .nl-studio { height: min(27dvh, 240px); aspect-ratio: auto }
+  .nl-detail .nl-photo { height: 91%; width: auto }
+  .nl-line { display: grid; grid-template-columns: minmax(0,1fr) auto }
+  .nl-line-product { justify-self: start }
+  .nl-line-controls { grid-row: 2; justify-self: start }
+  .nl-line .nl-icon { justify-self: end }
+  .nl-compare .nl-primary { font-size: 14px; padding-inline: 12px }
+  .nl-compare .nl-studio { height: 16vw }
+}
+@media (max-width: 800px) and (min-height: 531px) {
+  .northline { box-shadow: inset 0 1px var(--line) }
+  .shop-stage:not([data-voice="ready"]) .northline { box-shadow: inset 0 -1px var(--line) }
+}
+@media (max-width: 800px) {
+  html.agent-ui-root .demo-shell .demo-header { padding: 8px 16px; gap: 6px; flex-direction: column; align-items: stretch }
+  .demo-shell .demo-header .demo-brand-group { flex-basis: auto; gap: 12px }
+  .demo-shell .demo-identity { padding-left: 12px }
+  .demo-shell .demo-identity h1 { line-height: 18px }
+  .demo-shell .demo-identity p { font-size: 11px; line-height: 15px }
+  .demo-shell .demo-header-actions { width: 100%; justify-content: space-between; gap: 2px; flex-wrap: nowrap }
+  .demo-shell .demo-header-actions .ag-button { min-height: 30px; height: 30px; padding: 0 6px }
+  .shop-stage { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0,1fr) }
+  .nl-intro { text-align: left; max-height: 36dvh; background: radial-gradient(ellipse 60% 100% at 86% 29%, #1a2140, transparent) }
+  .nl-invite { position: relative; padding: 18px 18px 12px }
+  .nl-wave { position: absolute; top: 2px; right: 0; width: 36%; height: 116px; mask-image: radial-gradient(ellipse, black 52%, transparent 74%) }
+  .nl-invite h2 { font-size: clamp(26px, 7.6vw, 35px); margin: 0 }
+  .nl-invite > p { font-size: 14px; max-width: min(64%, 24em); line-height: 1.35; margin: 9px 0 0; text-wrap: wrap }
+  .nl-invite > p[role="alert"] { max-width: 100%; font-size: 13px }
+  .nl-invite .nl-talk.ag-button { width: 100%; height: 46px; font-size: 16px; margin-top: 14px }
+  .nl-intro .demo-use-case-request { padding: 0 5px 12px; font-size: 11px }
+  .nl-suggestion { display: none }
+  .nl-bar { min-height: 60px; gap: 8px }
+  .nl-brand { font-size: 23px }
+  .northline .nl-brand svg { width: 29px }
+  .nl-cart { font-size: 13px; padding: 0 10px; height: 36px }
+  .nl-tools nav { gap: 24px; font-size: 14px }
+  .nl-tools nav button { padding: 4px 0 10px }
+  .nl-back { padding: 0 0 8px; min-height: 32px; font-size: 13px }
+  .nl-search { gap: 6px }
+  .nl-search input::placeholder { color: var(--soft) }
+.nl-search input { caret-color: var(--sky); font-size: 16px }
+  .nl-search .nl-primary { min-height: 36px; padding-inline: 12px; font-size: 14px }
+  .nl-instruction { font-size: 13px; padding-block: 7px }
+  .nl-shelf { padding-top: 15px }
+  .nl-shelf > h2 { margin-bottom: 14px; font-size: 23px }
+  .nl-grid { gap: 16px 12px }
+  .nl-studio { aspect-ratio: 1.2; border-radius: 10px }
+  .nl-price { margin-top: 8px; font-size: 14px }
+  .nl-price strong { font-size: 15px }
+  .nl-swatches button { width: 28px }
+  .nl-compare .nl-studio { height: min(32vw, 18dvh) }
+  .nl-compare .nl-price { font-size: 16px; margin-top: 10px }
+  .nl-compare .nl-price strong { font-size: 18px }
+  .nl-grid p { font-size: 14px; line-height: 1.4; margin: 6px 0 10px }
+  .nl-compare .nl-primary { margin-top: 10px; min-height: 40px }
+  .nl-detail { gap: 14px }
+  .nl-detail .nl-studio { height: min(21dvh, 220px) }
+  .nl-detail h2 { font-size: 24px; display: inline-block; margin: 2px 10px 0 0 }
+  .nl-detail strong { font-size: 18px }
+  .nl-detail p { font-size: 14px; line-height: 1.4; margin: 7px 0 10px }
+  .nl-detail fieldset { gap: 8px; margin-bottom: 14px }
+  .nl-detail legend { font-size: 14px; margin-bottom: 5px }
+  .nl-detail .nl-primary { min-height: 42px }
+  .nl-summary { padding: 16px; margin-top: 16px }
+  .nl-line-product .nl-studio { width: 68px; margin-right: 0 }
+  .nl-line strong { font-size: 15px }
+  .shop-stage:not([data-voice="ready"]) { grid-template-rows: minmax(0, 1fr) clamp(182px, 30dvh, 320px) }
+  .shop-stage:has(.demo-hidden-transcript) { grid-template-rows: minmax(0, 1fr) auto }
+  .shop-stage:not([data-voice="ready"]) .northline { grid-row: 1 }
+  .nl-tools:has(.nl-back) { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between }
+  .nl-tools:has(.nl-back) .nl-brand { display: none }
+  .nl-tools:has(.nl-back) .nl-bar { order: 1; min-height: 50px }
+  .nl-tools:has(.nl-back) .nl-back { padding: 0 }
+  .nl-tools:has(.nl-back) .nl-instruction { order: 2; flex-basis: calc(100% + 2 * var(--pad)) }
+  .nl-tools:has(.nl-back):has(.nl-search) .nl-back { display: none }
+  .nl-tools:has(.nl-back):has(.nl-search) .nl-bar { width: 100% }
+  html.agent-ui-root .shop-stage .demo-workspace { position: relative; padding: 5px 16px max(8px, env(safe-area-inset-bottom)); gap: 0 }
+  .shop-stage .demo-workspace .demo-sidebar { position: absolute; left: 0; top: 0; width: fit-content; pointer-events: none }
+  .shop-stage .demo-workspace .demo-agent::before, .shop-stage .demo-workspace .demo-agent-copy p, .shop-stage .demo-workspace .demo-signal-canvas,
+  .shop-stage .demo-workspace .demo-agent-control { display: none }
+  .shop-stage .demo-agent-copy h2 { font-size: 13px; line-height: 30px; max-width: 30vw; overflow: hidden; white-space: nowrap; text-overflow: ellipsis }
+  html.agent-ui-root .shop-stage .demo-session-heading { margin: 0; padding: 0; justify-content: flex-end }
+  .shop-stage .demo-session:not(.demo-session-ended) .demo-session-heading h2 { display: none }
+  html.agent-ui-root .shop-stage .demo-session-ended .demo-session-heading { justify-content: space-between; padding: 6px 0 }
+  .shop-stage .demo-session-meta { gap: 6px; font-size: 12px }
+  html.agent-ui-root .shop-stage .demo-dock-host { margin: 0; padding: 4px 0 0 }
+  html.agent-ui-root .shop-stage .demo-voice-dock { padding: 4px }
+  .shop-stage .demo-voice-dock .ui-button { width: 40px; height: 40px }
+  html.agent-ui-root .shop-stage .demo-conversation [data-slot="message-scroller-content"] { padding-block: 6px; gap: 9px }
+  html.agent-ui-root .shop-stage .demo-conversation [data-slot="bubble-content"] { font-size: 14px; line-height: 1.4 }
+  html.agent-ui-root .shop-stage .demo-conversation [data-variant="tinted"] [data-slot="bubble-content"] { padding: 5px 9px }
+  .shop-stage .demo-transcript-host:has(.demo-hidden-transcript) { display: none }
+}
+@media (max-width: 380px) {
+  html.agent-ui-root .demo-shell .demo-header { padding-inline: 10px }
+  .demo-shell .demo-header-actions .ag-button { font-size: 11px; padding-inline: 4px }
+  .demo-shell .demo-header-actions .ag-button svg { display: none }
+  .northline { --pad: 12px }
+  .nl-tools nav { gap: 18px; font-size: 13px }
+  .nl-swatches button { width: 22px }
+  .nl-grid .nl-compare-btn { font-size: 12px }
+  .nl-compare .nl-primary { padding-inline: 9px; font-size: 13px }
+  .shop-stage .demo-session-meta button, .shop-stage .demo-session-timer { font-size: 11px }
+}
+@media (max-height: 690px) {
+  .nl-wave { height: 100px; margin-bottom: 10px }
+  .nl-invite { padding-block: 6px 8px }
+  .nl-invite > p { font-size: 13px; margin-top: 5px }
+  .nl-invite .nl-talk.ag-button { margin-top: 10px; height: 40px }
+}
+@media (max-width: 800px) and (max-height: 700px) {
+  .nl-compare .nl-studio { height: 14dvh }
+  .nl-compare .nl-price { margin-top: 6px }
+  .nl-compare .nl-primary { margin-top: 6px }
+  .nl-compare p { margin-block: 4px 6px }
+  .northline[data-panel="compare"] .nl-shelf { padding-top: 9px }
+  .nl-shelf > h2 { font-size: 20px; margin-bottom: 9px }
+  .nl-grid p { font-size: 13px }
+  .nl-detail .nl-studio { height: 16dvh }
+  .nl-invite:has([role=alert]) > p:not([role=alert]) { display: none }
+  .nl-invite:has([role=alert]) .nl-wave { height: 70px }
+  .shop-stage .demo-session-heading { min-height: 31px }
+}
+@media (max-height: 530px) and (orientation: landscape) {
+  .shop-stage { grid-template-columns: minmax(280px, 38%) minmax(0, 1fr) }
+  .shop-stage[data-voice] { grid-template-rows: minmax(0, 1fr) }
+  .shop-stage:not([data-voice="ready"]) .northline { grid-column: 2 }
+  .nl-intro { max-height: none }
+  .nl-invite .nl-wave, .shop-stage .demo-workspace .demo-agent::before { display: none }
+  .nl-invite h2 { font-size: 27px }
+  .nl-invite > p { max-width: 100% }
+  .nl-invite { padding: 14px }
+  .nl-suggestion { display: none }
+  .shop-stage .demo-workspace .demo-sidebar { display: none }
+  .shop-stage .demo-session:not(.demo-session-ended) .demo-session-heading h2 { display: none }
+  html.agent-ui-root .shop-stage .demo-workspace { padding: 6px 12px; gap: 0 }
+  html.agent-ui-root .shop-stage .demo-dock-host { margin: 0; padding: 2px 0 }
+  .nl-bar { min-height: 48px }
+  .nl-tools nav button { padding-bottom: 6px }
+  .nl-shelf { padding-top: 10px }
+  .nl-shelf > h2 { font-size: 20px; margin-bottom: 10px }
+  .nl-grid .nl-studio { height: min(33dvh, 18vw); aspect-ratio: auto }
+  .northline[data-panel="compare"] .nl-studio { height: min(25dvh, 16vw) }
+  .nl-grid .nl-price { margin-top: 5px; font-size: 15px }
+  .nl-compare .nl-price strong { font-size: 17px }
+  .nl-grid p { margin: 5px 0; font-size: 13px }
+  .nl-tools .nl-back { padding: 0; min-height: 30px }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nl-card:hover .nl-photo { transform: none }
+}

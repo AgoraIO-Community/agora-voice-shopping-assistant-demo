@@ -15,7 +15,7 @@ export function shoppingToolOrigin(): string | undefined {
   return url.origin;
 }
 
-type Ticket<T> = { purpose: 'session' | 'search' | 'decision'; expiresAt: number; data: T };
+type Ticket<T> = { purpose: 'session' | 'search' | 'decision' | 'store'; expiresAt: number; data: T };
 
 export function signShoppingTicket<T>(purpose: Ticket<T>['purpose'], data: T, secret: string): string {
   const body = Buffer.from(JSON.stringify({
@@ -59,7 +59,7 @@ export function readSearchRef(ref: string, session: string, secret: string): { m
   return { market: currency === 'ANY' ? { country } : { country, currency }, maxPrice: Number(max) || undefined };
 }
 
-export async function publishShoppingEvent(channel: string, event: ShoppingEvent | ToolEvent): Promise<boolean> {
+export async function publishShoppingEvent(channel: string, event: ShoppingEvent | ToolEvent | { type: 'store.changed' }): Promise<boolean> {
   const appId = process.env.NEXT_PUBLIC_AGORA_APP_ID;
   const appCertificate = process.env.NEXT_AGORA_APP_CERTIFICATE;
   if (!appId || !appCertificate) return false;

@@ -2,58 +2,38 @@
 
 [English](README.md) | [简体中文](README.zh-CN.md) | [日本語](README.ja.md)
 
-Role-play an outbound sales call from an office headset supplier. Jamie, the sales representative, answers questions and compares live Shopify offers using Agora Conversational AI.
+## Northline development preview
 
-**[Try the live demo →](https://agora-voice-shopping-assistant-demo.vercel.app/?utm_source=github&utm_medium=referral&utm_campaign=recipes_top10&utm_content=readme_live_demo_v1)**
+Browse nine fictional home, travel and audio products without microphone access. Choose Drift, select Lake and add one pair. Increase the quantity, reload and review the simulated checkout. Expect USD 158 and no payment or order. Carts expire one hour after creation. A local server without Redis also loses its carts on restart.
 
-**[Explore more voice AI demos on Agora Recipes →](https://recipes.agora.io/topics/popular-use-cases?utm_source=github&utm_medium=referral&utm_campaign=recipes_top10&utm_content=readme_topics_v1#recipes)**
+Choose **Talk to Jamie** to start voice shopping. The transcript opens next to the products on desktop and below them on a phone. The controls stay available while you browse. To compare products manually, choose **Compare** on two items. Select a color to see that finish before adding it to the cart.
 
-[![Agora](https://img.shields.io/badge/Voice_AI-Agora-099DFD)](https://www.agora.io/en/products/conversational-ai-engine/)
-[![Next.js](https://img.shields.io/badge/Next.js-black?logo=nextdotjs&logoColor=white)](https://nextjs.org/docs)
-[![Shopify](https://img.shields.io/badge/Shopify-Global_Catalog-7AB55C)](https://shopify.dev/docs/agents/catalog/global-catalog)
-[![MIT License](https://img.shields.io/badge/License-MIT-green)](LICENSE)
+Use Node 24 and pnpm 9.15.9. Run `pnpm install --frozen-lockfile` and `pnpm dev`. For voice, copy `env.local.example` to `.env.local` only if absent. Configure `NEXT_PUBLIC_AGORA_APP_ID` and server-only `NEXT_AGORA_APP_CERTIFICATE`. Set `SHOPPING_TOOL_ORIGIN` to a public HTTPS origin that reaches the same deployment. Restart and choose **Talk to Jamie**. Without a reachable tool endpoint the assistant cannot manage the cart. The storefront does not require Shopify credentials.
 
-[Features](#features) · [Tech stack](#tech-stack) · [Run locally](#run-locally) · [Deploy to Vercel](#deploy-to-vercel) · [How it works](#how-it-works) · [Customize](#customize) · [FAQ](#faq) · [More](#more)
+### Try a voice-only shopping trip
 
-<!-- Recipes URL: add the published Agora Recipes page URL here. -->
-<!-- Video: add a recording of product search and comparison here. -->
+After **Talk to Jamie**, try these requests in order without clicking a product.
 
-<a id="what-you-can-do"></a>
+1. “Compare two headphones for calls under $100 each.” Expect Drift and Relay side by side. “Suggest two travel gifts under $100 each” asks for a shortlist instead.
+2. “Show Drift in Cream.” Then “Switch to Lake.” Check the photo and selected color. If the color is unclear, name a listed option before asking for a quantity.
+3. “Put two of this color in my cart.” Ask “What's in my cart?” Expect two Lake pairs for USD 158.
+4. “Preview the demo checkout.” The cart shows the simulated summary automatically. “Make that one pair” changes the subtotal to USD 79 and dismisses the previous review. No order, payment or personal details are involved.
 
-## Features
+A manual selection also works with voice. Jamie interprets the conversation. The store checks the catalog, search scope, budget, stock, selected option and revision. If Jamie asks for clarification, name the product, option and quantity. On an open product without a selection, the browser can send a uniquely mentioned option ID to the same app without sending the transcript. A matching signed add request can then select and add together.
 
-- **Simulated sales call:** Jamie opens the call and asks about your team’s purchasing needs.
-- **Context-aware Shopify search:** discuss the options already on the call and search again when you ask for new options or your requirements change.
-- **Delivery market:** starts in the United States. Change the country or request a currency by voice.
-- **Budget-aware comparisons:** compare products within an optional budget.
-- **Product details:** ask about prices, availability, variants, and sellers.
-- **Follow-up conversation and transcript:** change your requirements and follow the live transcript.
-- **Feedback:** after a call, tell us how it went and what you want to build. If the demo is not your use case, choose **Don't see your use case?** under the start button. For a self-hosted demo, configure delivery in `lib/submit-feedback.ts` to collect responses.
-- **Visible tool calls:** each tool call appears in the transcript with its arguments, result and duration. The live Shopify Catalog and the Northline CRM tools are both shown.
+Use `pnpm verify:store` for offline signed tool checks. Live speech recognition, model choices and RTM delivery need separate testing.
 
-## Tech Stack
+### Shared carts on Vercel
 
-- **Frontend:** Next.js, React, TypeScript.
-- **Voice:** Agora Conversational AI and Agents SDK, with RTC audio and RTM transcripts.
-- **Models:** Deepgram STT, OpenAI LLM, MiniMax TTS.
-- **Product data:** Shopify Global Catalog through read-only tools.
+Set the server-only `REDIS_URL` in Vercel before deploying. Use a Redis 7 connection URL with TLS (`rediss://`) and the same database for all instances serving the app and voice tools. Use separate databases for preview and production. Redis must support Lua scripts and `SET KEEPTTL`. Vercel returns HTTP 503 if storage is unavailable. A single local Node process works without Redis.
 
-<a id="quick-start"></a>
-<a id="run-it"></a>
-<a id="try-it"></a>
+To exercise two processes locally, run `pnpm run test:shared-cart` with a local Redis server on port 6379 or specify `TEST_REDIS_PORT`. The test uses loopback only.
 
-## Getting Started
+### Optional Shopify catalog
 
-### Create with npm
+Set `SHOPIFY_STORE_DOMAIN` to the bare myshopify.com domain and `SHOPIFY_STOREFRONT_ACCESS_TOKEN` to a public Storefront API token with product read access. Restart the server. A new cart snapshots up to 24 published USD products and 12 variants each, including the featured image when hosted on Shopify CDN. Leave both settings blank for the sample collection. Invalid settings produce a visible error. Cart changes and checkout remain simulated. Use a new session to refresh inventory. Product titles, short descriptions and available variants are shared with the model on tool reads. Use only public demo data.
 
-Use Node.js 24 to create a complete editable project:
-
-```bash
-npx agora-voice-shopping-assistant-demo@latest my-app
-cd my-app
-```
-
-Then follow the installation and configuration steps below. The destination must be new or empty; the creator does not install dependencies or configure credentials. `@latest` uses the latest published version, which may differ from this repository. Maintainers: see [npm releases and Vercel automation](https://github.com/AgoraIO-Community/agora-voice-shopping-assistant-demo/blob/main/docs/npm-release.md).
+[Recipe](RECIPE.md) · [Architecture](ARCHITECTURE.md) · [Third-party notices](THIRD_PARTY_NOTICES.md) · [License](LICENSE)
 
 ### Run Locally
 
@@ -78,96 +58,13 @@ NEXT_PUBLIC_AGORA_APP_ID=your_agora_app_id
 NEXT_AGORA_APP_CERTIFICATE=your_agora_app_certificate
 ```
 
-The default models need no separate provider API keys. Keep the App Certificate server-only. Optional Shopify settings are listed in [env.local.example](env.local.example).
-
-To show offers in the transcript, use a public HTTPS origin reachable by Agora. Vercel production can use its system production URL. For other deployments set `SHOPPING_TOOL_ORIGIN` to that origin. The server uses the existing App ID and App Certificate to issue short-lived Signaling publish tokens. Voice shopping is available with the basic setup.
-
-**2. Start the app**
-
-```bash
-pnpm run doctor
-pnpm run dev
-```
-
-Open [localhost:3000](http://localhost:3000), choose **Start simulated call**, and allow microphone access. Use **End session** to finish.
-
-Each session ends automatically after 10 minutes; choose Start again to continue.
-
-<a id="deployment"></a>
-
-### Deploy to Vercel
-
-[![Import into Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FAgoraIO-Community%2Fagora-voice-shopping-assistant-demo&env=NEXT_PUBLIC_AGORA_APP_ID%2CNEXT_AGORA_APP_CERTIFICATE&envDescription=Agora%20App%20ID%20and%20App%20Certificate%20from%20Agora%20Console.%20Enable%20Conversational%20AI%20for%20the%20project.&envLink=https%3A%2F%2Fdocs.agora.io%2Fen%2Fintroduction%2Fconsole-setup&project-name=agora-voice-shopping-assistant-demo&repository-name=agora-voice-shopping-assistant-demo)
-
-1. Click the button to clone this repository into your Git account and import it into Vercel.
-2. Select **Next.js** and Node.js 24.
-3. Add `NEXT_PUBLIC_AGORA_APP_ID` and `NEXT_AGORA_APP_CERTIFICATE` under **Environment Variables**, then deploy.
-
-The maintained Community demo uses GitHub Actions for production deployment after verification. README/documentation-only updates do not deploy; application, asset, dependency and build configuration changes on `main` do. See [maintainer deployment setup](https://github.com/AgoraIO-Community/agora-voice-shopping-assistant-demo/blob/main/docs/npm-release.md#production-website-deployment-with-github-actions) for credentials, path filters and manual deployment. The production workflow runs only in the Community repository.
-
-## How It Works
-
-1. **Start the simulated call.** Allow microphone access and wait for the assistant to introduce itself.
-2. **Describe your needs.** Tell the office headset supplier about your team, budget, quantity or purchase timeline.
-3. **Ask questions and compare.** Jamie uses the offers already discussed when they answer your question, checks missing model details as needed, and asks a short clarification if an important detail is unclear.
-4. **Choose whether to follow up.** When there is a clear buying intent, the assistant prepares a sales follow-up in the CRM and asks you to approve it. Answer by voice or with **Approve** or **Decline** in the transcript. After you approve, the assistant ends the role-play with a simulated handoff. Use **End session** to disconnect.
-
-### Architecture
-
-```mermaid
-flowchart TB
-  Browser[Browser voice workspace] <-->|Audio over RTC| Agent[Agora voice AI Agent]
-  Agent -->|Transcript and events over RTM| Browser
-  Browser -->|Start and stop requests| Server[Next.js server]
-  Server -->|RTC and RTM tokens| Browser
-  Server -->|Start and stop| Agent
-  Agent -->|Read-only HTTP tools| Catalog[Shopify Global Catalog MCP]
-  Catalog -->|Search results and product details| Agent
-```
-
-Next.js issues browser tokens and starts the Agora Agent. The Agent queries Shopify for products during the conversation. See [ARCHITECTURE.md](ARCHITECTURE.md) for details.
-
-<a id="faq-and-limitations"></a>
-
-## FAQ
-
-### Do I need a Shopify store or API key?
-
-No, you can try the demo without them. For production use, see [Shopify’s authentication guide](https://shopify.dev/docs/agents/get-started/authentication).
-
-### What can I ask the assistant?
-
-Try “We need 20 wired headsets for our support team next month. What can we get for under $100 each?”
-
-### Where do the product recommendations come from?
-
-Shopify Global Catalog supplies current merchant listings. Confirm product details and final prices on the merchant website, where you complete the purchase.
-
 ### Why can’t I start a voice session?
 
 Check microphone permission, your Agora credentials, and Conversational AI access. Run `pnpm run doctor` and follow the error shown on the page.
 
-### Why can’t the assistant find products for my request?
-
-Offers depend on your search, delivery country, currency, and budget. Try different terms or adjust the budget. If the service reports a rate limit, retry later.
-
 ### Can I save a copy of the conversation?
 
 In Inspector, select **Export session evidence** to download JSON. Export before starting another call or refreshing the page.
-
-<a id="customize"></a>
-
-### How do I make this demo more realistic?
-
-Connect your own knowledge base and business services using [RAG](https://docs.agora.io/en/ai/build/custom-model-integration/custom-llm), [tool calling](https://docs.agora.io/en/ai/build/tools/custom-tools), or [MCP](https://docs.agora.io/en/ai/build/tools/mcp-tools).
-
-### How do I adapt this demo to my own use case?
-
-Customize the agent’s prompt, business tools, and interface for your scenario.
-
-## License and Attribution
-
-[MIT License](LICENSE). Product data: [Shopify Global Catalog](https://shopify.dev/docs/agents/catalog/global-catalog). See [third-party notices](THIRD_PARTY_NOTICES.md).
 
 ## More
 

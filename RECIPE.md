@@ -1,43 +1,38 @@
-# Agora Voice Shopping Assistant Demo
+# Voice Shopping Assistant — Northline development preview
 
-## 1. Overview
+Browse nine fictional home, travel and audio products without microphone access. Choose Drift, select Lake and add one pair. Increase the quantity, reload and review the simulated checkout. Expect USD 158 and no payment or order. Carts expire one hour after creation. A local server without Redis also loses its carts on restart.
 
-Simulate an outbound call from a multi-brand office headset supplier. Jamie opens the call as a sales representative for the fictional Northline Headsets. Jamie answers questions, learns the team’s purchasing needs, and closes with a simulated sales handoff when the caller shows clear purchasing intent and agrees to follow-up. This version supports live, read-only Shopify product discovery. Compare returned products against a budget in the buyer-confirmed currency and send buyers to merchant websites. No cart changes, order placement, payment collection, stock reservation, saved shopping history or cross-session business records are available. Keep credentials server-only and never claim a purchase, payment or shipment was completed.
+Choose **Talk to Jamie** to start voice shopping. The transcript opens next to the products on desktop and below them on a phone. The controls stay available while you browse. To compare products manually, choose **Compare** on two items. Select a color to see that finish before adding it to the cart.
 
-## 2. Try the Demo
+Use Node 24 and pnpm 9.15.9. Run `pnpm install --frozen-lockfile` and `pnpm dev`. For voice, copy `env.local.example` to `.env.local` only if absent. Configure `NEXT_PUBLIC_AGORA_APP_ID` and server-only `NEXT_AGORA_APP_CERTIFICATE`. Set `SHOPPING_TOOL_ORIGIN` to a public HTTPS origin that reaches the same deployment. Restart and choose **Talk to Jamie**. Without a reachable tool endpoint the assistant cannot manage the cart. The storefront does not require Shopify credentials.
 
-Follow [local setup](README.md#run-it). Choose Start simulated call and wait for the assistant to open the call. Tell it you need 20 wired headsets for a support team next month with a budget of USD 100 each. Ask for a two-product comparison or refine a requirement at any point. When inline offers are configured, use the product card or comparison table in the transcript to open the merchant website. FAQ in the upper-right header opens the usage drawer beside Inspector and Build.
+### Try a voice-only shopping trip
 
-## 3. Architecture & Tech Stack
+After **Talk to Jamie**, try these requests in order without clicking a product.
 
-The browser uses Agora RTC for audio and RTM for transcript and Agent events. The managed Agent uses read-only HTTP tools for Shopify Global Catalog search and product details. With inline offers enabled, those tools use the application’s public HTTPS route to verify and display offers, and two CRM tools for the fictional Northline team look up the prospect and prepare a sales follow-up. Every tool call is published as AG-UI tool call events and shown in the transcript with the adopted Agent UI Agent Run. Replace `lib/crm.ts` with your CRM client to connect a real CRM. Next.js signs Agora credentials and starts/stops the Agent. No public callback tunnel, database, result store or application-managed cart is needed.
+1. “Compare two headphones for calls under $100 each.” Expect Drift and Relay side by side. “Suggest two travel gifts under $100 each” asks for a shortlist instead.
+2. “Show Drift in Cream.” Then “Switch to Lake.” Check the photo and selected color. If the color is unclear, name a listed option before asking for a quantity.
+3. “Put two of this color in my cart.” Ask “What's in my cart?” Expect two Lake pairs for USD 158.
+4. “Preview the demo checkout.” The cart shows the simulated summary automatically. “Make that one pair” changes the subtotal to USD 79 and dismisses the previous review. No order, payment or personal details are involved.
 
-The existing Next.js 16, React 19, TypeScript, agora-agents, Agora RTC/RTM and adopted agent-ui components remain in use.
+A manual selection also works with voice. Jamie interprets the conversation. The store checks the catalog, search scope, budget, stock, selected option and revision. If Jamie asks for clarification, name the product, option and quantity. On an open product without a selection, the browser can send a uniquely mentioned option ID to the same app without sending the transcript. A matching signed add request can then select and add together.
 
-## 4. Prerequisites & Configuration
+Use `pnpm verify:store` for offline signed tool checks. Live speech recognition, model choices and RTM delivery need separate testing.
 
-Use Node.js 24 and pnpm 9.15.9. Preserve .env.local and configure NEXT_PUBLIC_AGORA_APP_ID and server-only NEXT_AGORA_APP_CERTIFICATE. Anonymous Shopify local trials need no key; optional SHOPIFY_CATALOG_ACCESS_TOKEN and SHOPIFY_UCP_AGENT_PROFILE_URL are documented in env.local.example. Production needs an owned UCP profile and appropriate Catalog credentials. For inline cards and comparisons, set `SHOPPING_TOOL_ORIGIN` to the deployment’s public HTTPS origin when required, as documented in the [README](README.md). The server signs the Signaling publish token with the existing App Certificate.
+For a separate voice check, try “I'm after a couple of desk gifts” and then “How do those stack up against each other?” Expect picks first and a comparison second. Open the Summit Bottle and say “Change it to teal” followed by “Two just like that.” Expect clarification and an unchanged cart. Say “Mint, please. Add two.” Check the Mint photo and USD 68 before asking “Let me see the mock checkout.” Also try requesting two backpacks and answering the color question in the next turn. Expect one addition of the chosen option. Check the transcript, signed calls and screen for the same session.
 
-## 5. Quick Start
+### Shared carts on Vercel
 
-~~~bash
-pnpm install --frozen-lockfile
-pnpm run doctor
-pnpm run dev
-~~~
+Set the server-only `REDIS_URL` in Vercel before deploying. Use a Redis 7 connection URL with TLS (`rediss://`) and the same database for all instances serving the app and voice tools. Use separate databases for preview and production. Redis must support Lua scripts and `SET KEEPTTL`. Vercel returns HTTP 503 if storage is unavailable. A single local Node process works without Redis.
 
-Open http://localhost:3000. Open FAQ from the header or choose Start simulated call. The page requests microphone access only after the voice start action.
+To exercise two processes locally, run `pnpm run test:shared-cart` with a local Redis server on port 6379 or specify `TEST_REDIS_PORT`. The test uses loopback only.
 
-## 6. How It Works
+### Optional Shopify catalog
 
-The Agent connects to Shopify's official Global Catalog MCP with a read-only allowlist. Jamie interprets each turn in context. If a key detail is unclear, Jamie asks one short question and waits for an answer. Jamie reuses the catalog facts already available in the call, checks specific models when more detail or verification is needed, and searches for new offers when the caller asks for them or changes a requirement that affects the available matches. Built-in static filler words acknowledge response waits after 1500 ms, including tool waits, without an additional LLM request. The page shows the shared voice workspace; FAQ opens on demand in a right-side drawer. Legacy simulated cart/order APIs remain disabled.
+Set `SHOPIFY_STORE_DOMAIN` to the bare myshopify.com domain and `SHOPIFY_STOREFRONT_ACCESS_TOKEN` to a public Storefront API token with product read access. Restart the server. A new cart snapshots up to 24 published USD products and 12 variants each, including the featured image when hosted on Shopify CDN. Leave both settings blank for the sample collection. Invalid settings produce a visible error. Cart changes and checkout remain simulated. Use a new session to refresh inventory. Product titles, short descriptions and available variants are shared with the model on tool reads. Use only public demo data.
 
-Each session ends automatically after 10 minutes; choose Start again to continue.
+## Adapt the demo
 
-## 7. Customize for Your Business
+Edit the fictional products in `lib/northline.ts` and the voice guidance in `lib/northline-agent.ts`. Keep product facts server-owned. Browser actions and signed Agent tools both use `/api/store`. See [architecture](ARCHITECTURE.md) for authentication, RTM updates and state limits.
 
-Edit lib/agent-config.ts for conversation flow, lib/agent-tools.ts for the HTTP-to-MCP allowlist, lib/shopify-config.ts for the profile/token and components/ScenarioFaq.tsx for usage answers. Keep product data fresh, delivery country and any explicit currency consistent across tools, currency minor units correct, and purchase completion on merchant websites. A budget is optional. Default to US delivery and report each returned currency. Compare prices within the same currency; do not invent conversion rates or guarantee market coverage.
-
-## 8. Deployment & Validation
-
-Follow [deployment instructions](README.md#deployment). Run pnpm run verify; run pnpm run verify:docker separately. Mocked Agora checks and synthetic Shopify HTTP tests do not prove actual speech or hosting. Validate real Catalog requests, desktop/mobile UI, real tool-backed conversations, interruption and clean stop separately.
+For a single-instance test, supply the public App ID at build and runtime, keep the certificate on the server and expose the app over HTTPS. Run `pnpm verify` with credentials configured and `pnpm verify:docker` with a running Docker daemon. Confirm no microphone prompt on load, select a color, start voice, interrupt Jamie and check the transcript. End and restart the conversation. Check for duplicate additions after retrying stale requests. Never use this simulated checkout to collect payment.

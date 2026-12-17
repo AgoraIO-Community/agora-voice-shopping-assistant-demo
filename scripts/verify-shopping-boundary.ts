@@ -1,4 +1,7 @@
 import assert from 'node:assert/strict';
+import { cookieName, newCart } from '../lib/northline-store';
+import { openCart } from '../lib/cart-storage';
+import { instructions } from '../lib/northline-agent';
 import fs from 'node:fs';
 import { Agent } from 'agora-agents';
 import { NextRequest } from 'next/server';
@@ -79,6 +82,11 @@ async function main() {
   assert.doesNotMatch(landing, /api\/scenarios|shopping_session_id|event_session_id|followUpApi|useShopping|useFollowUps/);
 
   process.env.NEXT_PUBLIC_AGORA_APP_ID = '0123456789abcdef0123456789abcdef';
+  delete process.env.VERCEL;
+  delete process.env.VERCEL_ENV;
+  delete process.env.REDIS_URL;
+  delete process.env.SHOPIFY_STORE_DOMAIN;
+  delete process.env.SHOPIFY_STOREFRONT_ACCESS_TOKEN;
   process.env.NEXT_AGORA_APP_CERTIFICATE = 'fedcba9876543210fedcba9876543210';
   const { POST } = await import('../app/api/invite-agent/route');
   const originalCreate = Agent.prototype.createSession;
@@ -101,22 +109,49 @@ async function main() {
     const actual = captured as unknown as Agent;
     assert.equal(actual.advancedFeatures?.enable_rtm, true);
     assert.equal(actual.advancedFeatures?.enable_tools, true);
-    assert.equal(actual.fillerWords?.enable, true, 'Waiting feedback must use the built-in filler configuration.');
-    assert.deepEqual(actual.fillerWords?.trigger, {
-      mode: 'fixed_time',
-      fixed_time_config: { response_wait_ms: 1500 },
-    });
-    assert.equal(actual.fillerWords?.content?.mode, 'static', 'Waiting feedback must not require another LLM request.');
-    const phrases = actual.fillerWords?.content?.static_config?.phrases ?? [];
-    assert.ok(phrases.length > 0 && phrases.every(phrase => phrase.trim().length > 0 && phrase.trim().split(/\s+/).length <= 50));
-    assert.deepEqual(actual.llm?.tools, getScenarioTools());
+    assert.equal(actual.fillerWords?.enable ?? false, false);
+    assert.deepEqual(actual.llm?.tools, []);
     assert.deepEqual(actual.llm?.mcp_servers ?? [], [], 'Use the HTTP adapter for structured-content-only replies.');
     assert.deepEqual((sessionOptions as { remoteUids: string[] }).remoteUids, ['voice-user']);
-    assert.equal(actual.instructions, getScenarioPrompt(config.id));
+    assert.match(String(actual.instructions), /store access is offline/);
     assert.equal(starts, 1);
+    process.env.SHOPPING_TOOL_ORIGIN = 'https://example.test';
+    const key = await openCart(newCart());
+    const connected = await POST(new NextRequest('http://localhost/api/invite-agent', {
+      method: 'POST',
+      headers: { cookie: cookieName + '=' + key },
+      body: JSON.stringify({ requester_id: 'voice-user', channel_name: 'shopping-channel' }),
+    }));
+    assert.equal(connected.status, 200);
+    const shopper = captured as unknown as Agent;
+    assert.equal(shopper.instructions, instructions);
+    assert.deepEqual(shopper.llm?.tools?.map(t => t.function.name), ['ReadStore', 'SearchStore', 'DisplayProducts', 'ShowCart', 'SetQuantity', 'ReviewCheckout']);
+    const display = shopper.llm?.tools?.find(t => t.function.name === 'DisplayProducts');
+    const fields = display?.function.parameters.properties as Record<string, { description: string }>;
+    assert.match(fields?.ids?.description ?? '', /productId/);
+    assert.match(fields?.variant?.description ?? '', /variantId/);
+    assert.match(fields?.layout?.description ?? '', /picks.*gift/i);
+    const filter = shopper.llm?.tools?.find(t => t.function.name === 'SearchStore');
+    assert.equal(filter?.server.body?.category, '{{args.category}}');
+    assert.equal(filter?.server.body?.maxUSD, '{{args.maxUSD}}');
+    assert.equal(display?.server.body?.searchId, '{{args.searchId}}');
+    assert.deepEqual(display?.function.parameters.required, ['layout', 'ids', 'searchId', 'maxUSD', 'variant', 'revision']);
+    const quantity = shopper.llm?.tools?.find(t => t.function.name === 'SetQuantity');
+    assert.match((quantity?.function.parameters.properties.variant as { description: string }).description, /quantityTargets/);
+    assert.deepEqual(quantity?.function.parameters.required, ['variant', 'quantity', 'revision']);
+    assert.deepEqual(quantity?.server.body, {
+      action: 'quantity', variant: '{{args.variant}}', quantity: '{{args.quantity}}', revision: '{{args.revision}}',
+    });
+    const review = shopper.llm?.tools?.find(t => t.function.name === 'ReviewCheckout');
+    assert.deepEqual(review?.function.parameters?.required, ['revision']);
+    assert.deepEqual(review?.server.body, { action: 'checkout', revision: '{{args.revision}}' });
+    for (const tool of shopper.llm?.tools ?? []) {
+      assert.equal(tool.server.url, 'https://example.test/api/store');
+      assert.match(String(tool.server.headers?.Authorization), /^Bearer /);
+    }
   } finally {
     Agent.prototype.createSession = originalCreate;
   }
-  console.log('Read-only Shopify startup and product-context display checks passed.');
+  console.log('Northline startup and product-context display checks passed.');
 }
 main().catch(error => { console.error(error); process.exitCode = 1; });

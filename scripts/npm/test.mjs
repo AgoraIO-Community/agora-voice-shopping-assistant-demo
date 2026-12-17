@@ -41,7 +41,7 @@ try {
     assert.equal((await fs.stat(path.join(generated, file.path))).mode & 0o777, file.mode, file.path);
     assert.ok(!file.path.split('/').some(part => /^(?:\.env(?:\.|$)|node_modules$|\.next$|\.vercel$|\.git$)/.test(part)), file.path);
   }
-  for (const file of ['.gitignore', '.npmrc', '.github/workflows/ci.yml', 'README.zh-CN.md', 'README.ja.md', 'LICENSE', 'THIRD_PARTY_NOTICES.md', 'pnpm-lock.yaml', 'env.local.example', 'ui/index.ts', 'ui/styles.css']) {
+  for (const file of ['.gitignore', '.npmrc', '.github/workflows/ci.yml', 'README.zh-CN.md', 'README.ja.md', 'LICENSE', 'THIRD_PARTY_NOTICES.md', 'pnpm-lock.yaml', 'env.local.example', 'ui/index.ts', 'ui/styles.css', 'app/api/store/route.ts', 'components/Northline.tsx', 'components/northline.css', 'lib/northline.ts', 'lib/northline-store.ts', 'lib/cart-storage.ts', 'lib/northline-agent.ts', 'scripts/verify-store.ts', 'scripts/test-shared-cart.ts']) {
     assert.ok(manifest.files.some(entry => entry.path === file), 'Missing ' + file);
   }
   const generatedPackage = JSON.parse(await fs.readFile(path.join(generated, 'package.json'), 'utf8'));
