@@ -125,7 +125,26 @@ async function main() {
     assert.equal(connected.status, 200);
     const shopper = captured as unknown as Agent;
     assert.equal(shopper.instructions, instructions);
-    assert.deepEqual(shopper.llm?.tools?.map(t => t.function.name), ['ReadStore', 'SearchStore', 'DisplayProducts', 'ShowCart', 'SetQuantity']);
+    assert.deepEqual(shopper.llm?.tools?.map(t => t.function.name), ['ReadStore', 'SearchStore', 'DisplayProducts', 'ShowCart', 'SetQuantity', 'ReviewCheckout']);
+    const display = shopper.llm?.tools?.find(t => t.function.name === 'DisplayProducts');
+    const fields = display?.function.parameters.properties as Record<string, { description: string }>;
+    assert.match(fields?.ids?.description ?? '', /productId/);
+    assert.match(fields?.variant?.description ?? '', /variantId/);
+    assert.match(fields?.layout?.description ?? '', /picks.*gift/i);
+    const filter = shopper.llm?.tools?.find(t => t.function.name === 'SearchStore');
+    assert.equal(filter?.server.body?.category, '{{args.category}}');
+    assert.equal(filter?.server.body?.maxUSD, '{{args.maxUSD}}');
+    assert.equal(display?.server.body?.searchId, '{{args.searchId}}');
+    assert.deepEqual(display?.function.parameters.required, ['layout', 'ids', 'searchId', 'maxUSD', 'variant', 'revision']);
+    const quantity = shopper.llm?.tools?.find(t => t.function.name === 'SetQuantity');
+    assert.match((quantity?.function.parameters.properties.variant as { description: string }).description, /quantityTargets/);
+    assert.deepEqual(quantity?.function.parameters.required, ['variant', 'quantity', 'revision']);
+    assert.deepEqual(quantity?.server.body, {
+      action: 'quantity', variant: '{{args.variant}}', quantity: '{{args.quantity}}', revision: '{{args.revision}}',
+    });
+    const review = shopper.llm?.tools?.find(t => t.function.name === 'ReviewCheckout');
+    assert.deepEqual(review?.function.parameters?.required, ['revision']);
+    assert.deepEqual(review?.server.body, { action: 'checkout', revision: '{{args.revision}}' });
     for (const tool of shopper.llm?.tools ?? []) {
       assert.equal(tool.server.url, 'https://example.test/api/store');
       assert.match(String(tool.server.headers?.Authorization), /^Bearer /);

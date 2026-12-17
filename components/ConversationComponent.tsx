@@ -23,6 +23,7 @@ import {
   type UserTranscription,
   type AgentTranscription,
 } from 'agora-agent-client-toolkit';
+import { optionReporter } from '@/lib/option-mention';
 import { VoiceDock } from './agent-ui/voice-dock';
 import type { VoiceState } from './status';
 import {
@@ -100,6 +101,7 @@ function isRtmSalStatusPayload(value: unknown): value is RtmSalStatusPayload {
 }
 
 export default function ConversationComponent({
+  openOptions,
   agoraData,
   rtmClient,
   shoppingEvents,
@@ -298,6 +300,7 @@ export default function ConversationComponent({
     if (!isReady || !joinSuccess) return;
 
     let cancelled = false;
+    const options = optionReporter(agoraData.channel, () => openOptions.current);
 
     (async () => {
       try {
@@ -320,6 +323,11 @@ export default function ConversationComponent({
         }
 
         ai.on(AgoraVoiceAIEvents.TRANSCRIPT_UPDATED, (t) => {
+          const item = t.at(-1);
+          if (cancelled) return;
+          if (item && (String(item.uid) === '0' || String(item.uid) === String(agoraData.uid))) {
+            if (item.metadata && 'final' in item.metadata && item.metadata.final) options.observe(item.turn_id, item.text);
+          } else if (item?.text.trim()) options.close();
           setRawTranscript([...t]);
         });
         // Agent state drives the visualizer, independent of RTC audio presence.
@@ -411,6 +419,7 @@ export default function ConversationComponent({
 
     return () => {
       cancelled = true;
+      options.close();
       try {
         const ai = AgoraVoiceAI.getInstance();
         if (ai) {

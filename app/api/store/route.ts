@@ -1,6 +1,6 @@
 import { catalog } from '@/lib/storefront-source';
 import { NextRequest, NextResponse } from 'next/server';
-import { apply, cookieName, lifetime, newCart, revisionConflict, view, type Cart } from '@/lib/northline-store';
+import { apply, cookieName, lifetime, newCart, revisionConflict, selectionRequired, view, type Cart } from '@/lib/northline-store';
 import { cartFor, openCart, saveCart } from '@/lib/cart-storage';
 import { publishShoppingEvent, readShoppingTicket } from '@/lib/shopping-tool-delivery';
 
@@ -31,8 +31,14 @@ export async function POST(request: NextRequest) {
       create = true;
     }
     if (cart && key && input.action !== 'read') {
-      error = apply(cart, input, Boolean(voice));
-      if (!error && !await saveCart(key, cart)) {
+      const previous = cart.revision;
+      if (voice && input.action === 'search') input.channel = voice.channel;
+      if (voice && input.action === 'display' && input.layout !== 'detail' && cart.search && cart.search.channel !== voice.channel) {
+        error = 'Start a new search for this session.';
+      } else {
+        error = apply(cart, input, Boolean(voice), voice?.channel);
+      }
+      if (!error && cart.revision !== previous && !await saveCart(key, cart)) {
         error = revisionConflict;
         cart = await cartFor(key);
       }
@@ -44,13 +50,36 @@ export async function POST(request: NextRequest) {
   const store = view(cart);
   if (voice && !error && input.action !== 'read') await publishShoppingEvent(voice.channel, { type: 'store.changed' });
   if (voice) {
-    const {revision, panel, selected, variant, lines, subtotal, results} = store;
-    return NextResponse.json({ error, store: {
-      revision, panel, selected: selected?.id, variant, lines:lines.map(({id,name,price,quantity})=>({id,name,price,quantity})), subtotal,
-      results: results.map(p => p.id),
-      catalog: input.action === 'read' ? cart.items.map(({id,name,category,feature,variants}) =>
-        ({id,name,category,feature,variants: variants.filter(v => v.available).map(({id,color,price})=>({id,color,price}))})) : undefined,
-    } });
+    const { revision, checkoutRevision, panel, selected, variant, lines, subtotal, results } = store;
+    // A turn can start with search or display. Return the facts needed to
+    // describe the actual panel even when the model skipped ReadStore.
+    const catalogScope = input.action === 'read' || (panel === 'browse' && !results.length) ? 'all'
+      : panel === 'detail' ? 'detail' : panel === 'cart' ? 'none' : 'results';
+    const items = catalogScope === 'all' ? cart.items
+      : catalogScope === 'detail' && selected ? [selected]
+      : catalogScope === 'none' ? [] : results;
+    // Only expose a new line as a quantity target after a successful selection.
+    const selectedVariant = cart.needsChoice ? '' : variant;
+    const quantityTargets = new Set(lines.map(line => line.id));
+    if (selectedVariant) quantityTargets.add(selectedVariant);
+    const recovery = !error ? undefined : error === revisionConflict ? 'refresh'
+      : error === selectionRequired ? 'resolve_selection'
+      : input.layout === 'picks' || input.action === 'search' || (input.layout === 'compare' && !cart.search?.ids.length) ? 'search'
+      : input.layout === 'compare' ? 'correct_ids' : 'ask_user';
+    return NextResponse.json({ success: !error, error, recovery,
+      ...(input.action === 'checkout' && !error && { message: 'Demo review only. Say the subtotal and that no payment or order was made. Never offer to finalize an order.' }),
+      store: {
+        searchId: cart.search?.id ?? 0,
+        revision, checkoutRevision, panel, selected: selected?.id,
+        needsChoice: Boolean(cart.needsChoice), variant: selectedVariant, quantityTargets: [...quantityTargets],
+        lines: lines.map(({ id, name, price, quantity }) => ({ variantId: id, name, price, quantity })), subtotal,
+        results: results.map(p => p.id),
+        catalogScope, catalog: items.map(({ id, name, category, feature, variants }) => ({
+          productId: id, name, category, feature,
+          variants: variants.filter(v => v.available).map(({ id, color, price }) => ({ variantId: id, color, price })),
+        })),
+      },
+    });
   }
   const response = NextResponse.json({ error, store }, { status: error ? 409 : 200 });
   if (create) response.cookies.set(cookieName, key, {

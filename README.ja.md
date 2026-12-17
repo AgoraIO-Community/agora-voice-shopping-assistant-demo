@@ -8,6 +8,10 @@
 
 **Talk to Jamie** を選ぶと音声で買い物を始められます。会話履歴はデスクトップでは商品一覧の左側、スマートフォンでは下側に表示され、閲覧中も通話を操作できます。2点の商品の **Compare** を順に選ぶと比較できます。色を選んで画像を確認してからカートに追加できます。
 
+Jamie は会話から買い物の意図を読み取ります。ストアは商品、検索範囲、予算、在庫、選択した種類とカートのバージョンを確認します。曖昧な場合は商品、種類と数量を伝えてください。商品詳細で種類が未選択の場合、ブラウザーは発話に一致する種類が一つだけあれば、その ID を同じアプリに送ります。文字起こしは送りません。カートの更新には一致する署名付きの追加リクエストが必要です。
+
+通話開始後は英語の音声だけで操作できます。“Compare two headphones for calls under $100 each” で2点を並べて比較し、“Suggest two travel gifts under $100 each” でおすすめを表示します。“Show Drift in Cream” の後に “Switch to Lake” と言って画像の変化を確認します。色が曖昧な場合は希望の色を伝えてください。手動で選んだ色も使えます。“Put two of this color in my cart” で2点を追加し、“Preview the demo checkout” で158米ドルの模擬チェックアウトが自動表示されます。1点に変更すると小計は79米ドルになり、以前の確認内容は無効になります。チェックアウトで個人情報を収集しません。音声認識、モデルのツール選択、RTM 配信は別途実際の通話で確認してください。
+
 Node 24 と pnpm 9.15.9 で `pnpm install --frozen-lockfile`、`pnpm dev` を実行します。音声には `env.local.example` を未作成の `.env.local` にコピーし、`NEXT_PUBLIC_AGORA_APP_ID` とサーバー専用の `NEXT_AGORA_APP_CERTIFICATE` を設定します。`SHOPPING_TOOL_ORIGIN` は同じデプロイ先に届く公開 HTTPS オリジンにしてください。再起動し Talk to Jamie を選び、英語で話します。オフライン検証は `pnpm verify:store` です。
 
 Vercel または複数インスタンスにデプロイする前に、サーバー専用の `REDIS_URL` を設定します。画面と音声ツールは同じ Redis 7 を使用し、プレビューと本番のデータベースは分けてください。TLS 接続の `rediss://` を推奨します。Lua と `SET KEEPTTL` が必要です。Vercel で共有ストレージを使用できない場合は HTTP 503 を返します。ローカルの Redis で `pnpm run test:shared-cart` を実行すると、2プロセス間の動作を確認できます。既定のポートは 6379 で、`TEST_REDIS_PORT` で変更できます。

@@ -10,7 +10,18 @@ Choose **Talk to Jamie** to start voice shopping. The transcript opens next to t
 
 Use Node 24 and pnpm 9.15.9. Run `pnpm install --frozen-lockfile` and `pnpm dev`. For voice, copy `env.local.example` to `.env.local` only if absent. Configure `NEXT_PUBLIC_AGORA_APP_ID` and server-only `NEXT_AGORA_APP_CERTIFICATE`. Set `SHOPPING_TOOL_ORIGIN` to a public HTTPS origin that reaches the same deployment. Restart and choose **Talk to Jamie**. Without a reachable tool endpoint the assistant cannot manage the cart. The storefront does not require Shopify credentials.
 
-Try “Compare this one with Relay for calls” and “Add one more of this color.” Click to decrease quantity and ask Jamie to check the total. Use `pnpm verify:store` for offline contract checks. Live voice and RTM require separate validation. Ask “Compare Drift and Relay for calls” or “Show two travel gifts under $100 each.” Jamie selects a comparison or shortlist using product IDs. The server validates the IDs and sends an RTM refresh. Agora continues the original turn with the tool result.
+### Try a voice-only shopping trip
+
+After **Talk to Jamie**, try these requests in order without clicking a product.
+
+1. “Compare two headphones for calls under $100 each.” Expect Drift and Relay side by side. “Suggest two travel gifts under $100 each” asks for a shortlist instead.
+2. “Show Drift in Cream.” Then “Switch to Lake.” Check the photo and selected color. If the color is unclear, name a listed option before asking for a quantity.
+3. “Put two of this color in my cart.” Ask “What's in my cart?” Expect two Lake pairs for USD 158.
+4. “Preview the demo checkout.” The cart shows the simulated summary automatically. “Make that one pair” changes the subtotal to USD 79 and dismisses the previous review. No order, payment or personal details are involved.
+
+A manual selection also works with voice. Jamie interprets the conversation. The store checks the catalog, search scope, budget, stock, selected option and revision. If Jamie asks for clarification, name the product, option and quantity. On an open product without a selection, the browser can send a uniquely mentioned option ID to the same app without sending the transcript. A matching signed add request can then select and add together.
+
+Use `pnpm verify:store` for offline signed tool checks. Live speech recognition, model choices and RTM delivery need separate testing.
 
 ### Shared carts on Vercel
 

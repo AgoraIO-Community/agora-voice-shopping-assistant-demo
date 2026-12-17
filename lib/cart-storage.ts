@@ -63,17 +63,23 @@ export async function cartFor(key: string | undefined): Promise<Cart | undefined
 // Compare and commit in a single Redis operation. An expired key must stay expired.
 const commit = `
   local old = redis.call('GET', KEYS[1])
-  if not old or cjson.decode(old).revision ~= tonumber(ARGV[1]) then return 0 end
+  if not old then return 0 end
+  local snapshot = cjson.decode(old)
+  if snapshot.revision ~= tonumber(ARGV[1]) or (snapshot.mentionVersion or 0) ~= tonumber(ARGV[3]) then return 0 end
   redis.call('SET', KEYS[1], ARGV[2], 'KEEPTTL')
   return 1
 `;
 
-export async function saveCart(key: string, cart: Cart) {
+export async function saveCart(key: string, cart: Cart, mentionOnly = false) {
   const db = database();
-  const previous = cart.revision - 1;
-  if (db) return await db.eval(commit, 1, redisKey(key), previous, encode(cart)) === 1;
+  // A mention changes no visible revision. Compare its generation too, so
+  // a request racing a closure cannot use a previously valid option.
+  const previous = mentionOnly ? cart.revision : cart.revision - 1;
+  const generation = cart.mentionVersion ?? 0;
+  if (mentionOnly) cart.mentionVersion = generation + 1;
+  if (db) return await db.eval(commit, 1, redisKey(key), previous, encode(cart), generation) === 1;
   const current = memory.get(key);
-  if (!current || current.expires <= Date.now() || current.revision !== previous) return false;
+  if (!current || current.expires <= Date.now() || current.revision !== previous || (current.mentionVersion ?? 0) !== generation) return false;
   memory.set(key, cart);
   return true;
 }

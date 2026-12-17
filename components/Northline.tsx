@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
+import type { OpenOptions } from '@/lib/option-mention';
 import type { Product, StoreView } from '@/lib/northline';
 import { ArrowLeft, ArrowRight, Check, Columns2, Minus, Plus, Search, ShoppingBag, Trash2, X } from 'lucide-react';
 import './northline.css';
@@ -38,10 +39,14 @@ function priceLabel(product: Product) {
   return (new Set(prices).size > 1 ? 'From ' : '') + money(Math.min(...prices));
 }
 
-export function Northline({ refresh, ready }: { refresh: number; ready: (value: boolean) => void }) {
+export function Northline({ refresh, ready, openOptions }: {
+  refresh: number;
+  ready: (value: boolean) => void;
+  openOptions: RefObject<OpenOptions | null>;
+}) {
   const [store, setStore] = useState<StoreView>();
   const [error, setError] = useState('');
-  const [review, setReview] = useState<number>();
+  const summary = useRef<HTMLElement>(null);
   const [compare, setCompare] = useState('');
   const [searchOpen, setSearchOpen] = useState(false);
   const searchButton = useRef<HTMLButtonElement>(null);
@@ -56,6 +61,9 @@ export function Northline({ refresh, ready }: { refresh: number; ready: (value: 
           body: JSON.stringify(input),
         });
         const data = await response.json();
+        const product = data.store?.panel === 'detail' ? data.store.selected
+          : data.store?.panel === 'browse' && data.store.results.length === 1 ? data.store.results[0] : null;
+        openOptions.current = product && !data.store.variant ? { product, revision: data.store.revision } : null;
         if (data.store) {
           if (previous.current !== undefined && previous.current !== data.store.revision) {
             setCompare('');
@@ -84,6 +92,10 @@ export function Northline({ refresh, ready }: { refresh: number; ready: (value: 
     return () => window.removeEventListener('focus', sync);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [refresh]);
+  const reviewing = store?.panel === 'cart' && store.checkoutRevision === store.revision;
+  useEffect(() => {
+    if (reviewing) summary.current?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+  }, [reviewing, store?.revision]);
   const model = store?.selected;
   const choice = model?.variants.find(v => v.id === store?.variant);
   const count = store?.lines.find(line => line.id === choice?.id)?.quantity ?? 0;
@@ -162,13 +174,13 @@ export function Northline({ refresh, ready }: { refresh: number; ready: (value: 
                 <button className="nl-icon" aria-label={'Remove ' + line.name} onClick={() => update(line.id, 0)}><Trash2 size={16} /></button>
               </div>)}
             </div>
-            <aside className="nl-summary">
+            <aside className="nl-summary" ref={summary}>
               <h3>Order summary</h3>
               <div>Subtotal <strong>{money(store.subtotal)}</strong></div>
-              {review === store.revision
+              {reviewing
                 ? <p role="status"><Check size={18} aria-hidden /> Demo checkout · {store.lines.map(l => l.quantity + ' × ' + l.name).join(', ')} · USD {money(store.subtotal)}. No payment or order will be made.</p>
-                : <button className="nl-primary" onClick={() => setReview(store.revision)}>Review demo checkout <ArrowRight size={16} /></button>}
-              {review !== store.revision && <small>Simulated checkout · No payment or order</small>}
+                : <button className="nl-primary" onClick={() => send({ action: 'checkout', revision: store.revision })}>Review demo checkout <ArrowRight size={16} /></button>}
+              {!reviewing && <small>Simulated checkout · No payment or order</small>}
             </aside>
           </div>}
           <button className="nl-back" onClick={showCollection}>Keep shopping <ArrowRight size={16} aria-hidden /></button>

@@ -4,6 +4,7 @@ export type Product = {
 };
 export type StoreView = {
   revision: number;
+  checkoutRevision: number | null;
   source: 'Shopify' | 'Northline';
   query: string;
   panel: 'browse' | 'compare' | 'picks' | 'detail' | 'cart';

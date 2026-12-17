@@ -1,6 +1,7 @@
 'use client';
 
 import { Northline } from './Northline';
+import type { OpenOptions } from '@/lib/option-mention';
 import { useState, useRef, Suspense, useEffect, useCallback } from 'react';
 import dynamic from 'next/dynamic';
 import { ScenarioIdentity } from './ScenarioIdentity';
@@ -76,6 +77,7 @@ const SESSION_LIMIT_MS = 10 * 60 * 1000;
 export default function LandingPage() {
   const scenario = getScenarioPresentation();
   const [storeReady, setStoreReady] = useState(false);
+  const openOptions = useRef<OpenOptions | null>(null);
   const [storeRefresh, setStoreRefresh] = useState(0);
   const [showConversation, setShowConversation] = useState(false);
   const [activity, setActivity] = useState<AgentSignalSnapshot>({
@@ -439,6 +441,7 @@ export default function LandingPage() {
                 >
                   <AgoraProvider>
                     <ConversationComponent
+                      openOptions={openOptions}
                       agoraData={agoraData}
                       rtmClient={rtmClient}
                       shoppingEvents={shoppingEvents}
@@ -493,7 +496,7 @@ export default function LandingPage() {
             )}
           </ConversationWorkspace>
         )}
-        <Northline refresh={storeRefresh} ready={setStoreReady} />
+        <Northline openOptions={openOptions} refresh={storeRefresh} ready={setStoreReady} />
       </main>
       <ScenarioInspector
         scenario={scenario}
