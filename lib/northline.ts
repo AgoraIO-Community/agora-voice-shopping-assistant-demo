@@ -29,7 +29,8 @@ const collection: [string,string,number,string,string[]][] = [
 ];
 export const products: Product[] = collection.map(([name, category, price, feature, colors], photo) => {
   const id = name.toLowerCase().replaceAll(' ', '-');
-  return { id, name, category, feature, photo, variants: colors.map(color => ({
+  return { id, name, category, feature, photo, variants: colors.map((color, index) => ({
     id: id + '-' + color.toLowerCase(), color, price, available: color !== 'Sand',
+    photo: index === 1 && color !== 'Sand' ? '/northline/option-' + photo + '.webp' : undefined,
   })) };
 });

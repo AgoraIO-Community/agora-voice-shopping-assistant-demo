@@ -20,10 +20,6 @@ export function ConversationWorkspace({
   inspection: InspectionSnapshot;
 }) {
   const [paused, setPaused] = useState(false);
-  const ready =
-    inspection.lifecycle === 'ready' ||
-    inspection.lifecycle === 'starting' ||
-    inspection.lifecycle === 'error';
   const copy = SIGNAL_COPY[activity.state];
   const muted = inspection.lifecycle === 'live' && inspection.microphoneState === 'muted';
   const description = muted
@@ -34,12 +30,9 @@ export function ConversationWorkspace({
       ? 'Open Inspector for details.'
       : '';
   return (
-    <main
-      id="main-content"
-      className={`demo-workspace ${ready ? 'demo-workspace-ready' : 'demo-workspace-session'}`}
-    >
+    <div className="demo-workspace demo-workspace-session">
       <div className="demo-main-content">{children}</div>
-      <aside className="demo-sidebar" aria-label={`${scenario.name} activity`}>
+      {inspection.lifecycle !== 'ended' && <aside className="demo-sidebar" aria-label={`${scenario.name} activity`}>
         <section className="demo-agent" aria-label="Agent activity">
           <div className="demo-agent-control">
             <Button
@@ -56,14 +49,14 @@ export function ConversationWorkspace({
           </div>
           <AgentSignal activity={activity} paused={paused} />
           <div
-            className={`demo-agent-copy ${activity.state === 'idle' ? 'sr-only' : ''}`}
+            className="demo-agent-copy"
             role="status"
           >
-            <h2>{copy.title}</h2>
+            <h2>{muted && activity.state === 'listening' ? 'Mic muted' : copy.title}</h2>
             {description ? <p>{description}</p> : null}
           </div>
         </section>
-      </aside>
-    </main>
+      </aside>}
+    </div>
   );
 }

@@ -16,6 +16,8 @@ This direct-entry rule applies to the base template and all scenarios. It supers
 
 ## Store boundaries
 
+Keep the transcript open by default in its own area beside or below the shop. The store must remain mounted and usable during a call. Check that opening the transcript leaves comparison images, prices and voice controls unobstructed.
+
 Use USD fixtures or read-only Shopify development store snapshots. Keep Global Catalog diagnostics separate. Never import merchant facts or images into fixtures or collect payment.
 
 ## Repository language

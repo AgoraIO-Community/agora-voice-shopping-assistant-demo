@@ -6,6 +6,8 @@
 
 架空の生活用品、旅行用品、オーディオ製品の計9点をマイクなしで閲覧できます。色を選んでカートに追加し、模擬チェックアウトを確認できます。米ドル表示で、決済や注文は発生しません。カートの有効期限は作成から1時間です。ローカルで Redis を使わずに単一プロセスで実行すると、再起動時にカートが消えます。
 
+**Talk to Jamie** を選ぶと音声で買い物を始められます。会話履歴はデスクトップでは商品一覧の左側、スマートフォンでは下側に表示され、閲覧中も通話を操作できます。2点の商品の **Compare** を順に選ぶと比較できます。色を選んで画像を確認してからカートに追加できます。
+
 Node 24 と pnpm 9.15.9 で `pnpm install --frozen-lockfile`、`pnpm dev` を実行します。音声には `env.local.example` を未作成の `.env.local` にコピーし、`NEXT_PUBLIC_AGORA_APP_ID` とサーバー専用の `NEXT_AGORA_APP_CERTIFICATE` を設定します。`SHOPPING_TOOL_ORIGIN` は同じデプロイ先に届く公開 HTTPS オリジンにしてください。再起動し Talk to Jamie を選び、英語で話します。オフライン検証は `pnpm verify:store` です。
 
 Vercel または複数インスタンスにデプロイする前に、サーバー専用の `REDIS_URL` を設定します。画面と音声ツールは同じ Redis 7 を使用し、プレビューと本番のデータベースは分けてください。TLS 接続の `rediss://` を推奨します。Lua と `SET KEEPTTL` が必要です。Vercel で共有ストレージを使用できない場合は HTTP 503 を返します。ローカルの Redis で `pnpm run test:shared-cart` を実行すると、2プロセス間の動作を確認できます。既定のポートは 6379 で、`TEST_REDIS_PORT` で変更できます。

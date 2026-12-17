@@ -22,9 +22,7 @@ import { ScenarioInspector } from './ScenarioInspector';
 import { ConversationPanel } from './agent-ui/conversation-panel';
 import { ErrorBoundary } from './ErrorBoundary';
 import { LoadingSkeleton } from './LoadingSkeleton';
-import {
-  QuickstartPreCallCard,
-} from './QuickstartPreCallCard';
+import { QuickstartPreCallCard } from './QuickstartPreCallCard';
 import { ConversationWorkspace } from './ConversationWorkspace';
 import { ScenarioFaq } from './ScenarioFaq';
 import { FeedbackDrawer, PostCallFeedback } from './DemoFeedback';
@@ -77,8 +75,8 @@ const SESSION_LIMIT_MS = 10 * 60 * 1000;
 
 export default function LandingPage() {
   const scenario = getScenarioPresentation();
-  const [storeRefresh, setStoreRefresh] = useState(0);
   const [storeReady, setStoreReady] = useState(false);
+  const [storeRefresh, setStoreRefresh] = useState(0);
   const [showConversation, setShowConversation] = useState(false);
   const [activity, setActivity] = useState<AgentSignalSnapshot>({
     state: 'idle',
@@ -381,124 +379,122 @@ export default function LandingPage() {
       <Dialog open={feedbackPlacement !== null} onOpenChange={open => { if (!open) setFeedbackPlacement(null); }}>
         {feedbackPlacement ? <FeedbackDrawer placement={feedbackPlacement} hadSession={ended || showConversation} /> : null}
       </Dialog>
-      <div className="shop-stage">
-      <ConversationWorkspace
-        scenario={scenario}
-        activity={
-          agentJoinError
-            ? { state: 'error', micEnabled: activity.micEnabled }
-            : activity
-        }
-        inspection={inspection}
-      >
-        {ended ? (
-          <section className="demo-session demo-session-ended">
-            <div className="demo-session-heading">
-              <div>
-                <h2>Session ended.</h2>
+      <main id="main-content" className="shop-stage" data-voice={showConversation ? 'live' : ended ? 'ended' : 'ready'}>
+        {!showConversation && !ended ? (
+          <QuickstartPreCallCard
+            scenario={scenario}
+            loading={isLoading}
+            disabled={!storeReady}
+            error={error}
+            onStart={handleStartConversation}
+            onRequestUseCase={() => setFeedbackPlacement('pre_call')}
+          />
+        ) : (
+          <ConversationWorkspace
+            scenario={scenario}
+            activity={
+              agentJoinError
+                ? { state: 'error', micEnabled: activity.micEnabled }
+                : activity
+            }
+            inspection={inspection}
+          >
+            {ended ? (
+              <section className="demo-session demo-session-ended">
+                <div className="demo-session-heading">
+                  <h2>Session ended</h2>
+                  <Button variant="outline" onClick={handleStartConversation}>Start again</Button>
+                </div>
                 {endedByTimeout && (
                   <p className="demo-note" role="status">
                     Your 10-minute session has ended. Start again to continue.
                   </p>
                 )}
-              </div>
-            </div>
-            <ConversationPanel
-              id="last-session-transcript"
-              name={scenario.name}
-              messages={inspection.messages}
-              agentRuns={[...toolTranscriptContent(toolCalls, inspection.messages), ...shoppingTranscriptContent(inspection.messages, shoppingEvents)]}
-              pending={false}
-              voiceState="ended"
-              className="demo-conversation"
-            />
-            <div className="demo-ended-actions">
-              <Button variant="outline" onClick={handleStartConversation}>Start again</Button>
-            </div>
-            <PostCallFeedback />
-          </section>
-        ) : !showConversation ? (
-          <QuickstartPreCallCard
-            disabled={!storeReady}
-            scenario={scenario}
-            isLoading={isLoading}
-            error={error}
-            onStart={handleStartConversation}
-            onRequestUseCase={() => setFeedbackPlacement('pre_call')}
-          />
-        ) : agoraData && rtmClient ? (
-          <Suspense fallback={<LoadingSkeleton />}>
-            <ErrorBoundary
-              fallback={
-                <div className="demo-workspace-fallback" role="alert">
-                  <p>Could not load the voice session.</p>
-                  <Button
-                    variant="outline"
-                    disabled={ending}
-                    onClick={handleEndConversation}
-                  >
-                    End conversation
-                  </Button>
-                </div>
-              }
-            >
-              <AgoraProvider>
-                <ConversationComponent
-                  agoraData={agoraData}
-                  rtmClient={rtmClient}
-                  shoppingEvents={shoppingEvents}
-                  toolCalls={toolCalls}
-                  onDecisionConfirmed={handleDecisionConfirmed}
-                  onTokenWillExpire={handleTokenWillExpire}
-                  onEndConversation={handleEndConversation}
-                  onActivityChange={setActivity}
-                  onInspectionChange={setInspection}
-                  ending={ending}
-                  sessionTimeRemaining={sessionTimeRemaining}
-                  startupError={
-                    agentJoinError
-                      ? `Could not start ${scenario.name}. End this session and try again.`
-                      : undefined
-                  }
-                  feedback={
-                    <>
-                      {agentJoinError && (
-                        <Alert variant="destructive">
-                          <AlertDescription>
-                            The assistant could not connect. End this session and try again.
-                          </AlertDescription>
-                        </Alert>
-                      )}
-                      {error && (
-                        <Alert variant="destructive">
-                          <AlertDescription>
-                            {error}
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              className="mt-2"
-                              disabled={ending}
-                              onClick={handleEndConversation}
-                            >
-                              Retry ending session
-                            </Button>
-                          </AlertDescription>
-                        </Alert>
-                      )}
-                    </>
-                  }
+                <ConversationPanel
+                  id="last-session-transcript"
+                  name={scenario.name}
+                  messages={inspection.messages}
+                  agentRuns={[...toolTranscriptContent(toolCalls, inspection.messages), ...shoppingTranscriptContent(inspection.messages, shoppingEvents)]}
+                  pending={false}
+                  voiceState="ended"
+                  className="demo-conversation"
                 />
-              </AgoraProvider>
-            </ErrorBoundary>
-          </Suspense>
-        ) : (
-          <p className="demo-workspace-fallback" role="alert">
-            Could not load the voice session.
-          </p>
+                <PostCallFeedback />
+              </section>
+            ) : agoraData && rtmClient ? (
+              <Suspense fallback={<LoadingSkeleton />}>
+                <ErrorBoundary
+                  fallback={
+                    <div className="demo-workspace-fallback" role="alert">
+                      <p>Could not load the voice session.</p>
+                      <Button
+                        variant="outline"
+                        disabled={ending}
+                        onClick={handleEndConversation}
+                      >
+                        End conversation
+                      </Button>
+                    </div>
+                  }
+                >
+                  <AgoraProvider>
+                    <ConversationComponent
+                      agoraData={agoraData}
+                      rtmClient={rtmClient}
+                      shoppingEvents={shoppingEvents}
+                      toolCalls={toolCalls}
+                      onDecisionConfirmed={handleDecisionConfirmed}
+                      onTokenWillExpire={handleTokenWillExpire}
+                      onEndConversation={handleEndConversation}
+                      onActivityChange={setActivity}
+                      onInspectionChange={setInspection}
+                      ending={ending}
+                      sessionTimeRemaining={sessionTimeRemaining}
+                      startupError={
+                        agentJoinError
+                          ? `Could not start ${scenario.name}. End this session and try again.`
+                          : undefined
+                      }
+                      feedback={
+                        <>
+                          {agentJoinError && (
+                            <Alert variant="destructive">
+                              <AlertDescription>
+                                The assistant could not connect. End this session and try again.
+                              </AlertDescription>
+                            </Alert>
+                          )}
+                          {error && (
+                            <Alert variant="destructive">
+                              <AlertDescription>
+                                {error}
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  className="mt-2"
+                                  disabled={ending}
+                                  onClick={handleEndConversation}
+                                >
+                                  Retry ending session
+                                </Button>
+                              </AlertDescription>
+                            </Alert>
+                          )}
+                        </>
+                      }
+                    />
+                  </AgoraProvider>
+                </ErrorBoundary>
+              </Suspense>
+            ) : (
+              <p className="demo-workspace-fallback" role="alert">
+                Could not load the voice session.
+              </p>
+            )}
+          </ConversationWorkspace>
         )}
-      </ConversationWorkspace>
-      <Northline refresh={storeRefresh} ready={setStoreReady} />
-      </div>
+        <Northline refresh={storeRefresh} ready={setStoreReady} />
+      </main>
       <ScenarioInspector
         scenario={scenario}
         snapshot={inspection}

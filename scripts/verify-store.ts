@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
 import { NextRequest } from 'next/server';
 import { POST } from '../app/api/store/route';
 import { cookieName } from '../lib/northline-store';
@@ -25,7 +26,13 @@ async function test() {
   assert.equal(storeTools('https://example.test', ticket).length, 5);
   assert.equal((await request({ action: 'read' }, {})).status, 401);
   assert.equal((await request({ action: 'read' }, { authorization: 'Bearer ' + ticket + 'X' })).status, 401);
-  assert.equal((await first.json()).store.results.length, 9);
+  const catalog = (await first.json()).store.results;
+  assert.equal(catalog.length, 9);
+  for (const product of catalog) {
+    for (const option of product.variants.slice(1)) {
+      if (option.available) assert.ok(option.photo && existsSync('public' + option.photo), option.id);
+    }
+  }
   const select = { action: 'select', revision: 0, product: 'drift', variant: 'drift-lake' };
   assert.equal((await request({ ...select, product: 'arc' }, browser)).status, 409);
   await request(select, browser);
@@ -35,7 +42,7 @@ async function test() {
   assert.equal((await added.json()).store.subtotal, 79);
   assert.equal(replay.status, 409);
   const line = (await replay.json()).store.lines[0];
-  assert.equal(line.photo, 1);
+  assert.equal(line.photo, '/northline/option-1.webp');
   assert.equal(line.product, 'drift');
   assert.equal(line.id, 'drift-lake');
   await request({ ...change, revision: 2, quantity: 2 }, browser);

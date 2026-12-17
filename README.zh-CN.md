@@ -6,6 +6,8 @@
 
 无需麦克风即可浏览 9 款家居、旅行和音频示例商品、选择颜色、更新购物车并查看模拟结账。价格以美元显示，不会付款或下单。购物车在创建一小时后过期。单进程本地运行可不配置 Redis，重启后购物车清空。
 
+点击 **Talk to Jamie** 开始语音购物。桌面端的对话记录在商品左侧，手机端在商品下方，浏览时可随时使用通话控件。依次点击两件商品的 **Compare** 即可手动比较。选择颜色后可查看对应图片，再加入购物车。
+
 使用 Node 24 和 pnpm 9.15.9 运行 `pnpm install --frozen-lockfile` 和 `pnpm dev`。如需语音功能，仅在 `.env.local` 不存在时从 `env.local.example` 复制，设置 `NEXT_PUBLIC_AGORA_APP_ID` 和仅限服务器使用的 `NEXT_AGORA_APP_CERTIFICATE`。将 `SHOPPING_TOOL_ORIGIN` 设为指向同一部署的公网 HTTPS 来源。重启后选择 Talk to Jamie，用英语交流。用 `pnpm verify:store` 离线验证。
 
 部署到 Vercel 或使用多个实例时，请先在服务端设置 `REDIS_URL`，让页面和语音工具连接同一个 Redis 7 数据库。推荐使用启用 TLS 的 `rediss://` 地址，预览环境和生产环境应使用不同的数据库。Redis 必须支持 Lua 脚本和 `SET KEEPTTL`。Vercel 无法使用共享存储时会返回 HTTP 503。使用本机 Redis 运行 `pnpm run test:shared-cart` 验证双进程购物车，默认端口为 6379，可通过 `TEST_REDIS_PORT` 指定。
