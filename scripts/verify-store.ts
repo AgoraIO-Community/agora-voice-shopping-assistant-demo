@@ -22,6 +22,11 @@ async function test() {
   delete process.env.NEXT_PUBLIC_AGORA_APP_ID;
   const browser = { 'x-northline': 'browser', cookie: '' };
   const first = await request({ action: 'read' }, browser);
+  assert.match(first.headers.get('set-cookie')!, /SameSite=Strict/i);
+  const framed = await request({ action: 'read' }, { ...browser, 'x-recipe-frame': '1' });
+  for (const flag of ['Partitioned', 'HttpOnly', 'Secure', 'SameSite=None']) {
+    assert.match(framed.headers.get('set-cookie')!, new RegExp(flag, 'i'));
+  }
   const key = first.cookies.get(cookieName)!.value;
   browser.cookie = cookieName + '=' + key;
   const ticket = signShoppingTicket('store', { key, channel: 'demo' }, 'fixture-secret');

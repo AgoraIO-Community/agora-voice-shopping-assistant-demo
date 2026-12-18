@@ -101,7 +101,7 @@ export function ScenarioIdentity({
             <span><span className="nl-recipe-label">View </span>Recipe</span> <ArrowUpRight aria-hidden="true" data-icon="inline-end" />
           </a>
         </Button>
-        <Button size="sm" variant="outline" onClick={onBuild}>Build Now</Button>
+        <Button size="sm" variant="outline" data-recipe-build="" onClick={onBuild}>Build Now</Button>
       </nav>
     </header>
   );

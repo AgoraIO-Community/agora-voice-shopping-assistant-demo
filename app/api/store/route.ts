@@ -46,7 +46,7 @@ export async function POST(request: NextRequest) {
   } catch {
     return NextResponse.json({ error: 'Cart storage unavailable. Please retry.' }, { status: 503 });
   }
-  if (!cart || !key) return NextResponse.json({ error: 'Cart unavailable. Reload the page.' }, { status: 410 });
+  if (!cart || !key) return NextResponse.json({ error: request.headers.get('x-recipe-frame') === '1' ? 'Cart unavailable. Open the demo in a new tab to allow browser storage.' : 'Cart unavailable. Reload the page.' }, { status: 410 });
   const store = view(cart);
   if (voice && !error && input.action !== 'read') await publishShoppingEvent(voice.channel, { type: 'store.changed' });
   if (voice) {
@@ -82,8 +82,9 @@ export async function POST(request: NextRequest) {
     });
   }
   const response = NextResponse.json({ error, store }, { status: error ? 409 : 200 });
+  const framed = request.nextUrl.protocol === 'https:' && request.headers.get('x-recipe-frame') === '1';
   if (create) response.cookies.set(cookieName, key, {
-    httpOnly: true, sameSite: 'strict', secure: request.nextUrl.protocol === 'https:', path: '/', maxAge: lifetime,
+    httpOnly: true, sameSite: framed ? 'none' : 'strict', partitioned: framed, secure: request.nextUrl.protocol === 'https:', path: '/', maxAge: lifetime,
   });
   return response;
 }
