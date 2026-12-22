@@ -2,6 +2,8 @@
 
 [English](README.md) | [简体中文](README.zh-CN.md) | [日本語](README.ja.md)
 
+> 本演示使用 Agora Conversational AI v3（`agora-agents` 3.x，Platform API `https://agents.api.agora.io`）。v2 版本保留在 [`v2` 分支](https://github.com/AgoraIO-Community/agora-voice-shopping-assistant-demo/tree/v2)。
+
 ## Northline 开发预览
 
 无需麦克风即可浏览 9 款家居、旅行和音频示例商品、选择颜色、更新购物车并查看模拟结账。价格以美元显示，不会付款或下单。购物车在创建一小时后过期。单进程本地运行可不配置 Redis，重启后购物车清空。

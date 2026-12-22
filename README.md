@@ -2,6 +2,8 @@
 
 [English](README.md) | [简体中文](README.zh-CN.md) | [日本語](README.ja.md)
 
+> This demo uses Agora Conversational AI v3 (`agora-agents` 3.x, Platform API `https://agents.api.agora.io`). The v2 implementation is kept on the [`v2` branch](https://github.com/AgoraIO-Community/agora-voice-shopping-assistant-demo/tree/v2).
+
 ## Northline development preview
 
 Browse nine fictional home, travel and audio products without microphone access. Choose Drift, select Lake and add one pair. Increase the quantity, reload and review the simulated checkout. Expect USD 158 and no payment or order. Carts expire one hour after creation. A local server without Redis also loses its carts on restart.
