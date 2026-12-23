@@ -2,6 +2,8 @@
 
 [English](README.md) | [简体中文](README.zh-CN.md) | [日本語](README.ja.md)
 
+[Try the live storefront](https://agora-voice-shopping-assistant-demo.vercel.app/)
+
 ## Northline development preview
 
 Browse nine fictional home, travel and audio products without microphone access. Choose Drift, select Lake and add one pair. Increase the quantity, reload and review the simulated checkout. Expect USD 158 and no payment or order. Carts expire one hour after creation. A local server without Redis also loses its carts on restart.
@@ -73,3 +75,17 @@ In Inspector, select **Export session evidence** to download JSON. Export before
 - **[Recipes](https://recipes.agora.io/):** Explore more Agora demos and integrations.
 - **[Docs](https://docs.agora.io/en/ai):** Learn how to build and extend voice agents.
 - **[Console](https://console.agora.io/):** Create projects and manage credentials and usage.
+
+## Start with Agora CLI
+
+With Node.js 24, pnpm 9.15.9 and the authenticated Agora CLI, choose an existing project with RTC, Signaling and Conversational AI enabled. Replace `PROJECT_NAME` with its name.
+
+```sh
+agora init my-app --recipe agora-voice-shopping-assistant-demo --project "PROJECT_NAME"
+cd my-app
+pnpm install --frozen-lockfile
+```
+
+Keep the CLI-generated `.env.local`. Use the nine sample products or configure a read-only Shopify Storefront catalog. Voice cart tools require a reachable HTTPS `SHOPPING_TOOL_ORIGIN`. Checkout only previews a subtotal. Run `pnpm run dev` and open http://localhost:3000.
+
+For an embedded preview, append `?embed=true` and delegate microphone access with `allow="microphone"` on an HTTPS iframe. Start voice explicitly. End the session before leaving. If microphone permissions or storage are blocked, open the demo in a new tab.

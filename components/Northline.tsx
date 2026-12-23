@@ -58,7 +58,7 @@ export function Northline({ refresh, ready, openOptions, onStoreChange }: {
     queue.current = queue.current.then(async () => {
       try {
         const response = await fetch('/api/store', {
-          method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Northline': 'browser' },
+          method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Northline': 'browser', 'X-Recipe-Frame': window.self !== window.top ? '1' : '0' },
           body: JSON.stringify(input),
         });
         const data = await response.json();

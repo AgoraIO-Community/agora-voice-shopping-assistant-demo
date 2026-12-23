@@ -104,7 +104,7 @@ export function ScenarioIdentity({
           </a>
         </Button>
         ) : null}
-        <Button size="sm" variant="outline" onClick={onBuild}>Build Now</Button>
+        <Button size="sm" variant="outline" data-recipe-build="" onClick={onBuild}>Build Now</Button>
       </nav>
     </header>
   );
