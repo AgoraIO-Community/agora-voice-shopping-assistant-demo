@@ -39,10 +39,11 @@ function priceLabel(product: Product) {
   return (new Set(prices).size > 1 ? 'From ' : '') + money(Math.min(...prices));
 }
 
-export function Northline({ refresh, ready, openOptions }: {
+export function Northline({ refresh, ready, openOptions, onStoreChange }: {
   refresh: number;
   ready: (value: boolean) => void;
   openOptions: RefObject<OpenOptions | null>;
+  onStoreChange?: (store: StoreView) => void;
 }) {
   const [store, setStore] = useState<StoreView>();
   const [error, setError] = useState('');
@@ -76,6 +77,7 @@ export function Northline({ refresh, ready, openOptions }: {
           }
           previous.current = data.store.revision;
           setStore(data.store);
+          onStoreChange?.(data.store);
           ready(true);
         }
         if (response.status === 410) ready(false);

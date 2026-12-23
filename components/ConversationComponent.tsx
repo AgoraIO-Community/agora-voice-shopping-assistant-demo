@@ -15,6 +15,7 @@ import {
   AgoraVoiceAI,
   AgoraVoiceAIEvents,
   AgentState,
+  TurnStatus,
   ChatMessagePriority,
   ChatMessageType,
   MessageSalStatus,
@@ -544,6 +545,25 @@ export default function ConversationComponent({
     return getCurrentInProgressMessage(transcript);
   }, [transcript]);
 
+  const latestAgentTurn = useMemo(() => {
+    const message = [...messageList]
+      .reverse()
+      .find(
+        (item) =>
+          String(item.uid) === agentUID &&
+          (item.status as unknown as TurnStatus) === TurnStatus.END &&
+          item.text?.trim(),
+      );
+    if (!message) return null;
+    return {
+      id: `${message.uid}-${message.turn_id ?? message.createdAt ?? 'completed'}`,
+      text: message.text!.trim(),
+    };
+  }, [messageList, agentUID]);
+  const userSpeaking = Boolean(
+    currentInProgressMessage && String(currentInProgressMessage.uid) !== agentUID,
+  );
+
   // Publish local mic once the track exists; usePublish waits for RTC connection.
   usePublish([localMicrophoneTrack]);
 
@@ -628,6 +648,9 @@ export default function ConversationComponent({
           : signalState === 'listening' && microphoneState === 'on'
             ? localMicrophoneTrack
             : null,
+      userSpeaking,
+      agentTurn: latestAgentTurn,
+      connectionHealthy: connectionSeverity === 'normal',
     });
   }, [
     signalState,
@@ -635,6 +658,9 @@ export default function ConversationComponent({
     agentAudioTrack,
     localMicrophoneTrack,
     onActivityChange,
+    userSpeaking,
+    latestAgentTurn,
+    connectionSeverity,
   ]);
 
   useEffect(() => {

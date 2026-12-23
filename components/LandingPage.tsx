@@ -31,6 +31,7 @@ import { isShoppingEvent, SHOPPING_PUBLISHER, updateShoppingEvents, type Shoppin
 import { shoppingTranscriptContent } from './ShoppingResult';
 import { toolTranscriptContent } from './ToolActivity';
 import { isToolEvent, recordCallerDecision, updateToolCalls, type ToolCallState } from '@/lib/tool-events';
+import type { StoreView } from '@/lib/northline';
 
 // Dynamically import the ConversationComponent with ssr disabled
 const ConversationComponent = dynamic(() => import('./ConversationComponent'), {
@@ -77,6 +78,7 @@ const SESSION_LIMIT_MS = 10 * 60 * 1000;
 export default function LandingPage() {
   const scenario = getScenarioPresentation();
   const [storeReady, setStoreReady] = useState(false);
+  const [store, setStore] = useState<StoreView>();
   const openOptions = useRef<OpenOptions | null>(null);
   const [storeRefresh, setStoreRefresh] = useState(0);
   const [showConversation, setShowConversation] = useState(false);
@@ -400,6 +402,8 @@ export default function LandingPage() {
                 : activity
             }
             inspection={inspection}
+            store={store}
+            ending={ending}
           >
             {ended ? (
               <section className="demo-session demo-session-ended">
@@ -496,7 +500,12 @@ export default function LandingPage() {
             )}
           </ConversationWorkspace>
         )}
-        <Northline openOptions={openOptions} refresh={storeRefresh} ready={setStoreReady} />
+        <Northline
+          openOptions={openOptions}
+          refresh={storeRefresh}
+          ready={setStoreReady}
+          onStoreChange={setStore}
+        />
       </main>
       <ScenarioInspector
         scenario={scenario}

@@ -17,6 +17,9 @@ export interface AgentSignalSnapshot {
   state: AgentSignalState;
   micEnabled: boolean;
   levelSource?: AudioLevelSource | null;
+  userSpeaking?: boolean;
+  agentTurn?: { id: string; text: string } | null;
+  connectionHealthy?: boolean;
 }
 
 export const SIGNAL_COPY: Record<
