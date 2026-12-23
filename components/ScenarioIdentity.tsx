@@ -97,7 +97,8 @@ export function ScenarioIdentity({
           <a
             href={recipeUrl}
             target="_blank"
-            rel="noopener noreferrer"
+            rel="noopener"
+            referrerPolicy="origin"
             aria-label="View Recipe (opens in a new tab)"
           >
             <span><span className="nl-recipe-label">View </span>Recipe</span> <ArrowUpRight aria-hidden="true" data-icon="inline-end" />
