@@ -336,7 +336,9 @@ html.agent-ui-root .shop-stage .demo-voice-dock-call { gap: 8px; flex-wrap: nowr
   .shop-stage .demo-workspace .demo-sidebar { position: absolute; left: 0; top: 0; width: fit-content; pointer-events: none }
   .shop-stage .demo-workspace .demo-agent::before, .shop-stage .demo-workspace .demo-agent-copy p, .shop-stage .demo-workspace .demo-signal-canvas,
   .shop-stage .demo-workspace .demo-agent-control { display: none }
+  .shop-stage .demo-workspace .demo-agent-copy { pointer-events: auto }
   .shop-stage .demo-agent-copy h2 { font-size: 13px; line-height: 30px; max-width: 30vw; overflow: hidden; white-space: nowrap; text-overflow: ellipsis }
+  .shop-stage .demo-try-saying { max-width: 52vw; margin-top: 0; font-size: 11px; line-height: 18px }
   html.agent-ui-root .shop-stage .demo-session-heading { margin: 0; padding: 0; justify-content: flex-end }
   .shop-stage .demo-session:not(.demo-session-ended) .demo-session-heading h2 { display: none }
   html.agent-ui-root .shop-stage .demo-session-ended .demo-session-heading { justify-content: space-between; padding: 6px 0 }
