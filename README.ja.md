@@ -2,6 +2,8 @@
 
 [English](README.md) | [简体中文](README.zh-CN.md) | [日本語](README.ja.md)
 
+> このデモは Agora Conversational AI v3（`agora-agents` 3.x、Platform API `https://agents.api.agora.io`）を使用します。v2 版は [`v2` ブランチ](https://github.com/AgoraIO-Community/agora-voice-shopping-assistant-demo/tree/v2)にあります。
+
 ## Northline 開発版
 
 架空の生活用品、旅行用品、オーディオ製品の計9点をマイクなしで閲覧できます。色を選んでカートに追加し、模擬チェックアウトを確認できます。米ドル表示で、決済や注文は発生しません。カートの有効期限は作成から1時間です。ローカルで Redis を使わずに単一プロセスで実行すると、再起動時にカートが消えます。

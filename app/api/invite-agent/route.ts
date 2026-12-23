@@ -3,7 +3,6 @@ import { NextRequest, NextResponse } from 'next/server';
 import {
   AgoraClient,
   Agent,
-  Area,
   DeepgramSTT,
   MiniMaxTTS,
   OpenAI,
@@ -47,8 +46,8 @@ export async function POST(request: NextRequest) {
 
     // --- 2. Build and start the agent ---
 
-    // AgoraClient authenticates API calls to the Agora Conversational AI service.
-    // area: change to Area.EU or Area.AP for European or Asia-Pacific deployments.
+    // AgoraClient authenticates API calls to the Agora Conversational AI v3 API
+    // (https://agents.api.agora.io by default).
     // RTM user addresses are app-wide, even when the RTC channels are different.
     // Keep agents outside the range used for generated browser UIDs.
     const candidate = randomInt(10_000_000, 0x7fff_ffff);
@@ -65,14 +64,13 @@ export async function POST(request: NextRequest) {
     const tools = origin && key
       ? storeTools(origin, signShoppingTicket('store', { channel: channel_name, key }, appCertificate))
       : [];
-    // The explicit builder avoids the SDK 2.14 / agora-token 2.0.7
-    // positional-argument mismatch that otherwise creates a one-second token.
+    // One short-lived token signs both the v3 REST request and the agent's
+    // RTC + RTM join, so neither outlives TOKEN_LIFETIME_SECONDS.
     const token = ConvoAITokenBuilder.buildToken(
       appId, appCertificate, channel_name, agentUid,
       TOKEN_LIFETIME_SECONDS, TOKEN_LIFETIME_SECONDS,
     );
     const client = new AgoraClient({
-      area: Area.US,
       appId,
       appCertificate,
       authToken: token,
@@ -84,40 +82,21 @@ export async function POST(request: NextRequest) {
       client,
       instructions: tools.length ? instructions : 'You are Jamie at Northline. Explain briefly that store access is offline. Offer general shopping advice only. Never claim to see the selection, prices or cart.',
       greeting: greeting,
-      failureMessage: 'I couldn’t complete that request. Please try again.',
       // VAD controls how the agent detects the start and end of a user's turn.
       turnDetection: {
-        config: {
-          speech_threshold: 0.5,
-          start_of_speech: {
-            mode: 'vad',
-            vad_config: {
-              interrupt_duration_ms: 160, // ms of speech before interruption triggers
-              prefix_padding_ms: 300, // audio captured before speech is detected
-            },
-          },
-          end_of_speech: {
-            mode: 'vad',
-            vad_config: {
-              silence_duration_ms: 480, // ms of silence before turn ends
-            },
-          },
+        speechThreshold: 0.5,
+        startOfSpeech: {
+          type: 'vad',
+          interruptDurationMs: 160, // ms of speech before interruption triggers
+          prefixPaddingMs: 300, // audio captured before speech is detected
+        },
+        endOfSpeech: {
+          type: 'vad',
+          silenceDurationMs: 480, // ms of silence before turn ends
         },
       },
-      // RTM is required for transcript events in the browser client.
-      // Signed HTTP tools return store results to the ongoing model turn.
-      advancedFeatures: { enable_rtm: true, enable_tools: true },
-      // Required for browser RTM events:
-      // - data_channel: 'rtm' enables RTM delivery path for state/metrics/errors
-      // - enable_error_message emits AGENT_ERROR payloads
-      // - enable_metrics emits AGENT_METRICS latency payloads
-      parameters: {
-        // web client → ultra-low-latency chorus profile
-        audio_scenario: 'chorus',
-        data_channel: 'rtm',
-        enable_error_message: true,
-        enable_metrics: true,
-      },
+      // v3 sessions always deliver transcripts, state, metrics and errors over RTM,
+      // and enable tools whenever llm.tools is set.
     })
       .withStt(
         new DeepgramSTT({
@@ -134,14 +113,14 @@ export async function POST(request: NextRequest) {
       .withLlm(
         new OpenAI({
           model: RUNTIME_PROFILE.reasoning.model,
-          greetingMessage: greeting,
           failureMessage: 'I couldn’t complete that request. Please try again.',
           maxHistory: LLM_HISTORY_MESSAGES,
           tools,
           params: {
             max_tokens: 1024,
             temperature: 0.2,
-            top_p: 0.95,
+            // Agora-managed LLMs accept temperature and top_p with one decimal place.
+            top_p: 0.9,
           },
         }),
         // BYOK: uncomment the following block and set NEXT_LLM_API_KEY and NEXT_LLM_URL
@@ -149,12 +128,11 @@ export async function POST(request: NextRequest) {
         //   apiKey: requireEnv('NEXT_LLM_API_KEY'),
         //   url: requireEnv('NEXT_LLM_URL'),
         //   model: 'gpt-4o-mini',
-        //   greetingMessage: greeting,
         //   failureMessage: 'I couldn’t complete that request. Please try again.',
         //   maxHistory: LLM_HISTORY_MESSAGES,
         //   maxTokens: 1024,
         //   temperature: 0.2,
-        //   topP: 0.95,
+        //   topP: 0.9,
         // }),
       )
       .withTts(
@@ -178,7 +156,8 @@ export async function POST(request: NextRequest) {
       agentUid,
       remoteUids: [requester_id],
       idleTimeout: 30,
-      expiresIn: TOKEN_LIFETIME_SECONDS,
+      maxDuration: TOKEN_LIFETIME_SECONDS, // the agent's token expires with this session
+      audioScenario: 'chorus', // web client → ultra-low-latency chorus profile
       debug: false, // enable debug to show restful API calls in the console
     });
 

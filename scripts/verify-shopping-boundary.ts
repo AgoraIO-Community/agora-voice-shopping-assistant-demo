@@ -107,9 +107,7 @@ async function main() {
     assert.equal(response.status, 200, JSON.stringify(result));
     assert.equal(result.agent_id, 'read-only-shopping-agent');
     const actual = captured as unknown as Agent;
-    assert.equal(actual.advancedFeatures?.enable_rtm, true);
-    assert.equal(actual.advancedFeatures?.enable_tools, true);
-    assert.equal(actual.fillerWords?.enable ?? false, false);
+    assert.equal(actual.fillerWords?.enabled ?? false, false);
     assert.deepEqual(actual.llm?.tools, []);
     assert.deepEqual(actual.llm?.mcp_servers ?? [], [], 'Use the HTTP adapter for structured-content-only replies.');
     assert.deepEqual((sessionOptions as { remoteUids: string[] }).remoteUids, ['voice-user']);
