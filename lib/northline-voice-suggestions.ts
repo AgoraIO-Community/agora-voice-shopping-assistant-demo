@@ -8,7 +8,14 @@ export type CompletedAgentTurn = {
 export type NorthlineSuggestionContext = {
   store?: StoreView;
   agentTurn?: CompletedAgentTurn | null;
+  hasUserTurn?: boolean;
 };
+
+export const INITIAL_NORTHLINE_SUGGESTIONS = [
+  'Which headphones are best for calls?',
+  'Can you find a travel gift under $100?',
+  'Show me two options for my desk.',
+];
 
 function availableVariants(product: StoreView['results'][number]) {
   return product.variants.filter((variant) => variant.available);
@@ -49,8 +56,10 @@ function comparisonSuggestions(results: StoreView['results']) {
 export function getNorthlineVoiceSuggestions({
   store,
   agentTurn,
+  hasUserTurn,
 }: NorthlineSuggestionContext): string[] {
   if (!store || !agentTurn?.id || !agentTurn.text.trim()) return [];
+  if (!hasUserTurn) return INITIAL_NORTHLINE_SUGGESTIONS;
   if (store.checkoutRevision === store.revision) return [];
 
   if (store.panel === 'compare') {

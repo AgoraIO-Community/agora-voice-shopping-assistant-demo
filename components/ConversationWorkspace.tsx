@@ -39,6 +39,7 @@ export function ConversationWorkspace({
   const suggestions = getNorthlineVoiceSuggestions({
     store,
     agentTurn: activity.agentTurn,
+    hasUserTurn: activity.hasUserTurn,
   });
   const showSuggestions =
     !ending &&

@@ -19,6 +19,7 @@ export interface AgentSignalSnapshot {
   levelSource?: AudioLevelSource | null;
   userSpeaking?: boolean;
   agentTurn?: { id: string; text: string } | null;
+  hasUserTurn?: boolean;
   connectionHealthy?: boolean;
 }
 

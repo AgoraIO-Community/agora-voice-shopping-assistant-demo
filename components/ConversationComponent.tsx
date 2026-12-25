@@ -560,6 +560,10 @@ export default function ConversationComponent({
       text: message.text!.trim(),
     };
   }, [messageList, agentUID]);
+  const hasUserTurn = useMemo(
+    () => messageList.some((item) => String(item.uid) !== agentUID && item.text?.trim()),
+    [messageList, agentUID],
+  );
   const userSpeaking = Boolean(
     currentInProgressMessage && String(currentInProgressMessage.uid) !== agentUID,
   );
@@ -650,6 +654,7 @@ export default function ConversationComponent({
             : null,
       userSpeaking,
       agentTurn: latestAgentTurn,
+      hasUserTurn,
       connectionHealthy: connectionSeverity === 'normal',
     });
   }, [
@@ -660,6 +665,7 @@ export default function ConversationComponent({
     onActivityChange,
     userSpeaking,
     latestAgentTurn,
+    hasUserTurn,
     connectionSeverity,
   ]);
 

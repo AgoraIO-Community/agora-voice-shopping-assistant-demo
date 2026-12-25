@@ -5,12 +5,7 @@ import { ArrowRight, Loader2, Mic } from 'lucide-react';
 import { Button } from './ui/button';
 import { UseCaseRequestLink } from './DemoFeedback';
 import type { ScenarioPresentation } from '@/lib/presentation';
-
-const suggestions = [
-  'Which headphones are best for calls?',
-  'Can you find a travel gift under $100?',
-  'Show me two options for my desk.',
-];
+import { INITIAL_NORTHLINE_SUGGESTIONS } from '@/lib/northline-voice-suggestions';
 
 export function QuickstartPreCallCard({ scenario, loading, disabled, error, onStart, onRequestUseCase }: {
   scenario: ScenarioPresentation;
@@ -35,8 +30,8 @@ export function QuickstartPreCallCard({ scenario, loading, disabled, error, onSt
         <div className="nl-suggestion">
           <span>Try asking</span>
           <div>
-            <q aria-live="polite">{suggestions[index]}</q>
-            <button aria-label="Next example" onClick={() => setIndex((index + 1) % suggestions.length)}>
+            <q aria-live="polite">{INITIAL_NORTHLINE_SUGGESTIONS[index]}</q>
+            <button aria-label="Next example" onClick={() => setIndex((index + 1) % INITIAL_NORTHLINE_SUGGESTIONS.length)}>
               <ArrowRight size={16} aria-hidden />
             </button>
           </div>
