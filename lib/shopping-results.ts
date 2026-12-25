@@ -2,6 +2,23 @@ import type { CatalogMarket, CatalogMoney } from '@/types/shopify';
 
 export const SHOPPING_PUBLISHER = 'voice-shopping-catalog';
 
+export const storeNoticeText = {
+  selection: 'Cart unchanged. Choose an option first, then tap Add to cart.',
+  refresh: 'Your cart changed. Check the current quantity before trying again.',
+  matched: 'Your cart already has that quantity.',
+  soldOut: 'That option is sold out. Choose another available option.',
+  budget: 'This option exceeds your budget. Your cart hasn’t changed.',
+  unchanged: 'Cart unchanged. Check the item and choose a quantity from 0 to 9.',
+};
+
+export type StoreNotice = { type: 'store.notice'; reason: keyof typeof storeNoticeText; revision: number };
+
+export function isStoreNotice(value: unknown): value is StoreNotice {
+  const notice = value as StoreNotice | null;
+  return notice?.type === 'store.notice' && typeof notice.reason === 'string'
+    && Object.hasOwn(storeNoticeText, notice.reason) && Number.isSafeInteger(notice.revision) && notice.revision >= 0;
+}
+
 export type ShoppingOffer = {
   id: string;
   title: string;

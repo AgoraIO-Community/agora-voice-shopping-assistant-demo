@@ -17,6 +17,8 @@ After **Talk to Jamie**, try these requests in order without clicking a product.
 
 A manual selection also works with voice. Jamie interprets the conversation. The store checks the catalog, search scope, budget, stock, selected option and revision. If Jamie asks for clarification, name the product, option and quantity. On an open product without a selection, the browser can send a uniquely mentioned option ID to the same app without sending the transcript. A matching signed add request can then select and add together.
 
+If a voice cart update fails, look above the products for a message. Check the cart before retrying. For a missing option, select it on the product page and tap **Add to cart** once.
+
 Use `pnpm verify:store` for offline signed tool checks. Live speech recognition, model choices and RTM delivery need separate testing.
 
 For a separate voice check, try “I'm after a couple of desk gifts” and then “How do those stack up against each other?” Expect picks first and a comparison second. Open the Summit Bottle and say “Change it to teal” followed by “Two just like that.” Expect clarification and an unchanged cart. Say “Mint, please. Add two.” Check the Mint photo and USD 68 before asking “Let me see the mock checkout.” Also try requesting two backpacks and answering the color question in the next turn. Expect one addition of the chosen option. Check the transcript, signed calls and screen for the same session.

@@ -27,7 +27,7 @@ import { QuickstartPreCallCard } from './QuickstartPreCallCard';
 import { ConversationWorkspace } from './ConversationWorkspace';
 import { ScenarioFaq } from './ScenarioFaq';
 import { FeedbackDrawer, PostCallFeedback } from './DemoFeedback';
-import { isShoppingEvent, SHOPPING_PUBLISHER, updateShoppingEvents, type ShoppingEvent } from '@/lib/shopping-results';
+import { isShoppingEvent, isStoreNotice, SHOPPING_PUBLISHER, updateShoppingEvents, type ShoppingEvent, type StoreNotice } from '@/lib/shopping-results';
 import { shoppingTranscriptContent } from './ShoppingResult';
 import { toolTranscriptContent } from './ToolActivity';
 import { isToolEvent, recordCallerDecision, updateToolCalls, type ToolCallState } from '@/lib/tool-events';
@@ -81,6 +81,7 @@ export default function LandingPage() {
   const [store, setStore] = useState<StoreView>();
   const openOptions = useRef<OpenOptions | null>(null);
   const [storeRefresh, setStoreRefresh] = useState(0);
+  const [storeNotice, setStoreNotice] = useState<StoreNotice | null>(null);
   const [showConversation, setShowConversation] = useState(false);
   const [activity, setActivity] = useState<AgentSignalSnapshot>({
     state: 'idle',
@@ -124,7 +125,10 @@ export default function LandingPage() {
         const value: unknown = JSON.parse(typeof message.message === 'string'
           ? message.message : new TextDecoder().decode(message.message));
         if (value && typeof value === 'object' && 'type' in value && value.type === 'store.changed') setStoreRefresh(n => n + 1);
-        else if (isShoppingEvent(value)) setShoppingEvents(previous => updateShoppingEvents(previous, value));
+        else if (isStoreNotice(value)) {
+          setStoreNotice(previous => previous && previous.revision > value.revision ? previous : value);
+          setStoreRefresh(n => n + 1);
+        } else if (isShoppingEvent(value)) setShoppingEvents(previous => updateShoppingEvents(previous, value));
         else if (isToolEvent(value)) setToolCalls(previous => updateToolCalls(previous, value));
       } catch {
         // Ignore messages that are not JSON.
@@ -153,6 +157,7 @@ export default function LandingPage() {
     });
     setOutcome('');
     setShoppingEvents([]);
+    setStoreNotice(null);
     setToolCalls([]);
     setEnded(false);
     setEndedByTimeout(false);
@@ -512,6 +517,8 @@ export default function LandingPage() {
         <Northline
           openOptions={openOptions}
           refresh={storeRefresh}
+          notice={storeNotice}
+          dismissNotice={() => setStoreNotice(null)}
           ready={setStoreReady}
           onStoreChange={setStore}
         />

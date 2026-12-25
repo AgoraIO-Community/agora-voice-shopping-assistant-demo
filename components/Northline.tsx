@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState, type RefObject } from 'react';
+import { storeNoticeText, type StoreNotice } from '@/lib/shopping-results';
 import type { OpenOptions } from '@/lib/option-mention';
 import type { Product, StoreView } from '@/lib/northline';
 import { ArrowLeft, ArrowRight, Check, Columns2, Minus, Plus, Search, ShoppingBag, Trash2, X } from 'lucide-react';
@@ -39,8 +40,10 @@ function priceLabel(product: Product) {
   return (new Set(prices).size > 1 ? 'From ' : '') + money(Math.min(...prices));
 }
 
-export function Northline({ refresh, ready, openOptions, onStoreChange }: {
+export function Northline({ refresh, ready, openOptions, onStoreChange, notice, dismissNotice }: {
   refresh: number;
+  notice: StoreNotice | null;
+  dismissNotice: () => void;
   ready: (value: boolean) => void;
   openOptions: RefObject<OpenOptions | null>;
   onStoreChange?: (store: StoreView) => void;
@@ -156,6 +159,10 @@ export function Northline({ refresh, ready, openOptions, onStoreChange }: {
       </div>}
     </div>}
     {error && <p className="nl-error" role="alert">{error} <button onClick={() => send({action:'read'})}>Retry</button></p>}
+    {!error && notice && notice.revision === store?.revision && <p className="nl-error" role="alert">
+      {storeNoticeText[notice.reason]}
+      <button type="button" onClick={dismissNotice}>Dismiss</button>
+    </p>}
     {!store && !error && <p className="nl-wait" role="status">Opening the shop…</p>}
     {store && <section className="nl-shelf" ref={shelf} aria-label="Products" tabIndex={0}>
         {panel !== 'detail' && title && <h2 aria-live="polite">{title}</h2>}

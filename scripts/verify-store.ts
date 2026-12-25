@@ -7,6 +7,7 @@ import { POST } from '../app/api/store/route';
 import { cookieName } from '../lib/northline-store';
 import { signShoppingTicket } from '../lib/shopping-tool-delivery';
 import { storeTools } from '../lib/northline-agent';
+import { isStoreNotice } from '../lib/shopping-results';
 
 const request = (body: object, headers: Record<string, string>) => POST(new NextRequest('https://example.test/api/store', {
   method: 'POST', headers, body: JSON.stringify(body),
@@ -83,6 +84,7 @@ async function test() {
   assert.equal(chosen.store.variant, explicit.variant);
   assert.equal((await (await request({ ...explicit, revision: chosen.store.revision }, voice)).json()).store.subtotal, 34);
   assert.equal((await (await request({action:'read'},browser)).json()).store.panel,'cart');
+  await checkCartNotice();
   await checkSearchToDisplay();
   await checkReviewQuantity();
   await checkSelectionRecovery();
@@ -301,6 +303,56 @@ async function checkNamedOption() {
   assert.equal((await mention({ ...clay, revision: 6, turn: 9 })).status, 409);
 }
 
+async function checkCartNotice() {
+  const first = await request({ action: 'read' }, { 'x-northline': 'browser' });
+  const key = first.cookies.get(cookieName)!.value;
+  const ticket = signShoppingTicket('store', { key, channel: 'backpack' }, 'fixture-secret');
+  const call = async (input: object) => {
+    const response = await request(input, { authorization: 'Bearer ' + ticket });
+    assert.equal(response.status, 200);
+    return response.json();
+  };
+  const detail = { action: 'display', layout: 'detail', ids: 'ridge-backpack', variant: '', maxUSD: 0, searchId: 0 };
+  await call({ ...detail, revision: 0 });
+  const add = { action: 'quantity', variant: 'ridge-backpack-slate', quantity: 1, revision: 1 };
+  const originalFetch = global.fetch;
+  const notices: unknown[] = [];
+  try {
+    process.env.NEXT_PUBLIC_AGORA_APP_ID = 'b'.repeat(32);
+    global.fetch = async (url, init) => {
+      assert.ok(String(url).endsWith('/channel/backpack'));
+      notices.push(JSON.parse(String(init?.body)));
+      return Response.json({ errorCode: 200 });
+    };
+    const blocked = await call(add);
+    assert.equal(blocked.success, false);
+    assert.equal(blocked.store.subtotal, 0);
+    assert.equal(blocked.recovery, 'resolve_selection');
+    const notice = notices.pop();
+    assert.deepEqual(notice, { type: 'store.notice', reason: 'selection', revision: 1 });
+    assert.ok(isStoreNotice(notice));
+    assert.ok(!isStoreNotice({ ...notice, reason: '__proto__' }));
+    assert.ok(!isStoreNotice({ ...notice, revision: -1 }));
+    const selected = await call({ ...detail, variant: add.variant, revision: 1 });
+    assert.deepEqual(notices.pop(), { type: 'store.changed' });
+    const stale = await call(add);
+    assert.equal(stale.recovery, 'refresh');
+    assert.deepEqual(notices.pop(), { type: 'store.notice', reason: 'refresh', revision: 2 });
+    const result = await call({ ...add, revision: selected.store.revision });
+    assert.equal(result.success, true);
+    assert.equal(result.store.subtotal, 89);
+    assert.deepEqual(notices.pop(), { type: 'store.changed' });
+    const repeated = await call({ ...add, revision: result.store.revision });
+    assert.equal(repeated.recovery, 'report_cart');
+    assert.equal(repeated.store.subtotal, 89);
+    assert.deepEqual(notices.pop(), { type: 'store.notice', reason: 'matched', revision: 3 });
+    assert.equal(notices.length, 0);
+  } finally {
+    global.fetch = originalFetch;
+    delete process.env.NEXT_PUBLIC_AGORA_APP_ID;
+  }
+}
+
 async function checkUnresolvedSwitch() {
   const first = await request({ action: 'read' }, { 'x-northline': 'browser' });
   const key = first.cookies.get(cookieName)!.value;
@@ -512,6 +564,7 @@ async function checkStorefrontSnapshot() {
     assert.equal(switched.store.variant, indigo.variantId);
     const add = { variant: switched.store.variant, quantity: 3, revision: switched.store.revision };
     for (const quantity of [-1, 1.5, 10, null]) assert.ok((await invoke('SetQuantity', { ...add, quantity })).error);
+    assert.deepEqual(messages.splice(3), Array(4).fill([true, { type: 'store.notice', reason: 'unchanged', revision: 3 }]));
     const basket = await invoke('SetQuantity', add);
     const review = await invoke('ReviewCheckout', { revision: basket.store.revision });
     assert.equal(review.store.subtotal, 103.65);

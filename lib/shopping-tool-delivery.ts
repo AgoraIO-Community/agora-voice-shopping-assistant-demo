@@ -1,7 +1,7 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { RtmTokenBuilder } from 'agora-token';
 import { TOKEN_LIFETIME_SECONDS } from './agora';
-import { SHOPPING_PUBLISHER, type ShoppingEvent } from './shopping-results';
+import { SHOPPING_PUBLISHER, type ShoppingEvent, type StoreNotice } from './shopping-results';
 import type { ToolEvent } from './tool-events';
 
 export function shoppingToolOrigin(): string | undefined {
@@ -59,7 +59,7 @@ export function readSearchRef(ref: string, session: string, secret: string): { m
   return { market: currency === 'ANY' ? { country } : { country, currency }, maxPrice: Number(max) || undefined };
 }
 
-export async function publishShoppingEvent(channel: string, event: ShoppingEvent | ToolEvent | { type: 'store.changed' }): Promise<boolean> {
+export async function publishShoppingEvent(channel: string, event: ShoppingEvent | ToolEvent | StoreNotice | { type: 'store.changed' }): Promise<boolean> {
   const appId = process.env.NEXT_PUBLIC_AGORA_APP_ID;
   const appCertificate = process.env.NEXT_AGORA_APP_CERTIFICATE;
   if (!appId || !appCertificate) return false;

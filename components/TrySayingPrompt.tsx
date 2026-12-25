@@ -24,7 +24,8 @@ export function TrySayingPrompt({
     <button
       type="button"
       className="demo-try-saying"
-      aria-label="Show another Try saying prompt"
+      title={suggestion}
+      aria-label={`Show another Try saying prompt. Current suggestion: ${suggestion}`}
       onClick={() => setIndex((current) => (current + 1) % suggestions.length)}
     >
       <span className="demo-try-saying-label">Try saying</span>

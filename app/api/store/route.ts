@@ -1,6 +1,6 @@
 import { catalog } from '@/lib/storefront-source';
 import { NextRequest, NextResponse } from 'next/server';
-import { apply, cookieName, lifetime, newCart, revisionConflict, selectionRequired, view, type Cart } from '@/lib/northline-store';
+import { apply, cookieName, lifetime, newCart, quantityNotice, revisionConflict, selectionRequired, view, type Cart } from '@/lib/northline-store';
 import { cartFor, openCart, saveCart } from '@/lib/cart-storage';
 import { publishShoppingEvent, readShoppingTicket } from '@/lib/shopping-tool-delivery';
 
@@ -48,8 +48,14 @@ export async function POST(request: NextRequest) {
   }
   if (!cart || !key) return NextResponse.json({ error: request.headers.get('x-recipe-frame') === '1' ? 'Cart unavailable. Open the demo in a new tab to allow browser storage.' : 'Cart unavailable. Reload the page.' }, { status: 410 });
   const store = view(cart);
-  if (voice && !error && input.action !== 'read') await publishShoppingEvent(voice.channel, { type: 'store.changed' });
   if (voice) {
+    const reason = error && input.action === 'quantity' ? quantityNotice(error) : undefined;
+    if (reason) {
+      const notified = await publishShoppingEvent(voice.channel, { type: 'store.notice', reason, revision: store.revision });
+      if (process.env.VERCEL) console.warn('Voice cart update rejected', { reason, notified });
+    } else if (!error && input.action !== 'read') {
+      await publishShoppingEvent(voice.channel, { type: 'store.changed' });
+    }
     const { revision, checkoutRevision, panel, selected, variant, lines, subtotal, results } = store;
     // A turn can start with search or display. Return the facts needed to
     // describe the actual panel even when the model skipped ReadStore.
@@ -63,6 +69,7 @@ export async function POST(request: NextRequest) {
     const quantityTargets = new Set(lines.map(line => line.id));
     if (selectedVariant) quantityTargets.add(selectedVariant);
     const recovery = !error ? undefined : error === revisionConflict ? 'refresh'
+      : reason === 'matched' ? 'report_cart'
       : error === selectionRequired ? 'resolve_selection'
       : input.layout === 'picks' || input.action === 'search' || (input.layout === 'compare' && !cart.search?.ids.length) ? 'search'
       : input.layout === 'compare' ? 'correct_ids' : 'ask_user';

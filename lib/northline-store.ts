@@ -1,4 +1,5 @@
 import { products, type StoreView } from './northline';
+import type { StoreNotice } from './shopping-results';
 
 export const cookieName = 'northline';
 export const lifetime = 3600;
@@ -15,8 +16,24 @@ export function newCart() {
   };
 }
 export type Cart = ReturnType<typeof newCart>;
-export const selectionRequired = 'No option selected. Use detail only for an exact option the shopper just named. Otherwise ask which option and wait.';
+export const selectionRequired = 'No option selected. Use DisplayProducts detail for the exact option the shopper named. Otherwise ask which option and wait.';
+const optionMismatch = 'Option not selected. Ask which product or option only if unclear. For an explicit choice use DisplayProducts detail first. Do not repeat a confirmation.';
+const quantityMatched = 'Quantity already matches. Report the current cart without retrying.';
+const soldOut = 'That color is sold out.';
+const overBudget = 'Over budget. Ask before changing the limit.';
 export const revisionConflict = 'Store changed. Check the current selection and cart before retrying.';
+
+export function quantityNotice(error: string): StoreNotice['reason'] {
+  switch (error) {
+    case selectionRequired:
+    case optionMismatch: return 'selection';
+    case revisionConflict: return 'refresh';
+    case quantityMatched: return 'matched';
+    case soldOut: return 'soldOut';
+    case overBudget: return 'budget';
+    default: return 'unchanged';
+  }
+}
 
 export function optionProduct(cart: Cart, channel: string) {
   if (cart.variant) return;
@@ -162,7 +179,7 @@ export function apply(cart: Cart, input: Record<string, unknown>, voice = false,
     cart.query = cart.product = cart.variant = '';
   } else if (action === 'select' && typeof product === 'string' && cart.items.some(p => p.id === product)
     && typeof variant === 'string' && (!variant || item?.product === product)) {
-    if (item && !item.available) return 'That color is sold out.';
+    if (item && !item.available) return soldOut;
     cart.detailLimit = 0;
     cart.panel = 'detail';
     cart.product = product;
@@ -181,14 +198,14 @@ export function apply(cart: Cart, input: Record<string, unknown>, voice = false,
     if (next > current && (unresolved || mismatch) && !combined) {
       if (!voice) return 'Please select the product and option first.';
       if (!cart.variant && cart.panel === 'detail' && cart.product === item.product) return selectionRequired;
-      return 'Ask the shopper to confirm the product and option before changing the cart.';
+      return optionMismatch;
     }
     if (!current && !next) return 'That option is not in the cart.';
-    if (voice && current === next) return 'Quantity already matches. Report the current cart without retrying.';
-    if (next && !item.available) return 'That color is sold out.';
+    if (voice && current === next) return quantityMatched;
+    if (next && !item.available) return soldOut;
     if (combined) {
       const limit = cart.panel === 'browse' ? cart.search?.limit : cart.detailLimit;
-      if (limit && item.price > limit) return 'Over budget. Ask before changing the limit.';
+      if (limit && item.price > limit) return overBudget;
       cart.product = item.product;
       cart.search = undefined;
       cart.variant = item.id;

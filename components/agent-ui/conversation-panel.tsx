@@ -107,6 +107,7 @@ export function ConversationPanel({
             <MessageScrollerViewport
               ref={viewport}
               role="log"
+              data-following={autoScroll || undefined}
               aria-label={`${name} live transcript`}
               aria-live="polite"
               tabIndex={0}

@@ -96,6 +96,9 @@ html.agent-ui-root .shop-stage .demo-session-heading h2 { font-size: 17px; font-
 .shop-stage .demo-hidden-transcript { margin: auto; justify-items: center }
 .shop-stage .demo-session-meta button { font-size: 12px; padding: 6px 3px }
 .shop-stage .demo-session #connection-details-panel { max-width: min(86vw, 318px); max-height: 36dvh; overflow-y: auto }
+/* Follow the reader's mode, not the scroller's per-message animation flag. */
+.shop-stage .demo-conversation [data-slot="message-scroller-viewport"][data-following] { scrollbar-width: none }
+.shop-stage .demo-conversation [data-slot="message-scroller-viewport"][data-following]::-webkit-scrollbar { display: none }
 html.agent-ui-root .shop-stage .demo-conversation [data-slot="bubble-content"] { font-size: 15px; line-height: 1.53; overflow-wrap: anywhere }
 html.agent-ui-root .shop-stage .demo-conversation [data-variant="tinted"] [data-slot="bubble-content"] {
   background: #263653; color: #eff7ff; border-radius: 15px 15px 4px 15px;
@@ -148,6 +151,7 @@ html.agent-ui-root .shop-stage .demo-voice-dock-call { gap: 8px; flex-wrap: nowr
 .nl-error { color: #ffcfda; background: #482333 }
 .nl-instruction { margin-inline: calc(-1 * var(--pad)); padding-inline: var(--pad) }
 .nl-instruction button, .nl-error button { text-decoration: underline }
+.nl-error button { flex-shrink: 0; white-space: nowrap }
 .nl-wait { margin: auto; color: var(--soft) }
 .nl-shelf { flex: 1; min-height: 0; overflow: auto; padding: clamp(20px, 3dvh, 40px) var(--pad) 0; overscroll-behavior: contain }
 .nl-shelf > h2, .nl-detail h2 { font-weight: 600; font-size: clamp(26px, 2.1vw, 42px); letter-spacing: -.04em; line-height: 1.16; margin-bottom: 22px }
@@ -313,6 +317,7 @@ html.agent-ui-root .shop-stage .demo-voice-dock-call { gap: 8px; flex-wrap: nowr
   .nl-compare .nl-primary { margin-top: 10px; min-height: 40px }
   .nl-detail { gap: 14px }
   .nl-detail .nl-studio { height: min(21dvh, 220px) }
+  .nl-error + .nl-shelf .nl-detail .nl-studio { max-height: max(56px, calc(16dvh - 32px)) }
   .nl-detail h2 { font-size: 24px; display: inline-block; margin: 2px 10px 0 0 }
   .nl-detail strong { font-size: 18px }
   .nl-detail p { font-size: 14px; line-height: 1.4; margin: 7px 0 10px }
@@ -338,7 +343,18 @@ html.agent-ui-root .shop-stage .demo-voice-dock-call { gap: 8px; flex-wrap: nowr
   .shop-stage .demo-workspace .demo-agent-control { display: none }
   .shop-stage .demo-workspace .demo-agent-copy { pointer-events: auto }
   .shop-stage .demo-agent-copy h2 { font-size: 13px; line-height: 30px; max-width: 30vw; overflow: hidden; white-space: nowrap; text-overflow: ellipsis }
-  .shop-stage .demo-try-saying { max-width: 52vw; margin-top: 0; font-size: 11px; line-height: 18px }
+  /* Keep the suggestion in the header beside the timer, clear of the transcript. */
+  .shop-stage .demo-agent-copy-suggestions { padding-top: 0 }
+  .shop-stage .demo-try-saying {
+    width: min(48vw, calc(100vw - 236px)); height: 28px; margin: 0; padding: 0 5px;
+    column-gap: 4px; border-radius: 6px;
+  }
+  .shop-stage .demo-try-saying-label { display: none }
+  .shop-stage .demo-try-saying-icon { grid-row: 1 }
+  .shop-stage .demo-try-saying q {
+    font-size: 11px; line-height: 13px; display: -webkit-box; -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2; overflow: hidden;
+  }
   html.agent-ui-root .shop-stage .demo-session-heading { margin: 0; padding: 0; justify-content: flex-end }
   .shop-stage .demo-session:not(.demo-session-ended) .demo-session-heading h2 { display: none }
   html.agent-ui-root .shop-stage .demo-session-ended .demo-session-heading { justify-content: space-between; padding: 6px 0 }

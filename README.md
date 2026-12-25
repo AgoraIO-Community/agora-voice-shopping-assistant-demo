@@ -25,6 +25,8 @@ After **Talk to Jamie**, try these requests in order without clicking a product.
 
 A manual selection also works with voice. Jamie interprets the conversation. The store checks the catalog, search scope, budget, stock, selected option and revision. If Jamie asks for clarification, name the product, option and quantity. On an open product without a selection, the browser can send a uniquely mentioned option ID to the same app without sending the transcript. A matching signed add request can then select and add together.
 
+If a voice cart update fails, look above the products for a message. Check the cart before retrying. For a missing option, select it on the product page and tap **Add to cart** once.
+
 Use `pnpm verify:store` for offline signed tool checks. Live speech recognition, model choices and RTM delivery need separate testing.
 
 ### Shared carts on Vercel
