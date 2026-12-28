@@ -1098,25 +1098,3 @@ html[data-recipe-embed] .demo-shell .hm-header,
 html[data-recipe-embed] .app-shell .app-header {
   display: none;
 }
-
-/* Let the recipe host measure content even when the previous frame was taller. */
-html[data-recipe-embed] .demo-shell[data-recipe-fit] {
-  height: auto;
-  /* Keep the empty cart within the host’s accepted range. */
-  min-height: 240px;
-}
-
-.demo-shell[data-recipe-fit] .nl-intro,
-.demo-shell[data-recipe-fit] .nl-shelf {
-  max-height: none;
-  overflow: visible;
-}
-
-/* Sizing photos from the iframe height creates a resize loop on rotation. */
-.demo-shell[data-recipe-fit] .nl-detail .nl-studio {
-  height: clamp(148px, 40vw, 210px);
-}
-
-.demo-shell[data-recipe-fit] .nl-compare .nl-studio {
-  height: min(30vw, 150px);
-}
