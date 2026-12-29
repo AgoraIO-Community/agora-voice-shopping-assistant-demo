@@ -14,7 +14,7 @@ The older read-only Global Catalog and simulated CRM routes remain for separate 
 
 ## Feedback survey
 
-The page asks for feedback in three places. After a call ends, an inline form asks how the call went (Good, Okay or Poor, with the Agent UI SegmentedControl) and what the visitor wants to build. Under the start actions, "Don't see your use case?" opens a right-side drawer that asks only what they want to build. The header Feedback action opens the same drawer and includes the call question once a call has happened. Every form has an optional email for a reply. The form validates the answers locally and calls the delivery adapter in `lib/submit-feedback.ts`. The standalone adapter reports that feedback collection is unavailable. A host can supply a sender that reports success after delivery.
+The standalone page offers three feedback entry points. Embedded previews hide the header and the pre-call request link but keep the post-call form. After a call ends, an inline form asks how the call went (Good, Okay or Poor, with the Agent UI SegmentedControl) and what the visitor wants to build. Under the start actions, "Don't see your use case?" opens a right-side drawer that asks only what they want to build. The header Feedback action opens the same drawer and includes the call question once a call has happened. Every form has an optional email for a reply. The form validates the answers locally and calls the delivery adapter in `lib/submit-feedback.ts`. The standalone adapter reports that feedback collection is unavailable. A host can supply a sender that reports success after delivery.
 
 ## Theme
 
